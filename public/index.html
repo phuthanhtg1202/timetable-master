@@ -168,6 +168,17 @@ button.chip{min-height:44px;transition:transform .15s}
 .tester.warn{background:light-dark(rgba(215,38,61,.08),rgba(255,117,132,.12))}
 .sendst{min-height:24px;margin:6px 0 14px;font-weight:600;color:var(--green)}
 .go:disabled{opacity:.45;cursor:not-allowed}
+.thanks{max-width:620px;margin:56px auto 24px;padding:34px 36px 32px;text-align:center;transform:rotate(-.5deg)}
+.thanks h2{margin:0 0 12px;font-size:40px}
+.thanks p{font-size:19px;line-height:1.55;margin:0 0 10px}
+.thanks .sendst{margin-top:18px}
+.cf{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(20,24,40,.42)}
+.cf[hidden]{display:none}
+.cf .sheet{max-width:440px;width:100%;padding:26px 28px 22px;transform:rotate(-.4deg)}
+.cf h3{margin:0 0 8px;font-size:26px}
+.cf p{margin:0 0 20px;line-height:1.5}
+.cf .row{justify-content:flex-end;gap:10px}
+@media(prefers-reduced-motion:reduce){.thanks,.cf .sheet{transform:none}}
 .brief{max-width:680px;margin:40px auto 24px;padding:28px 32px 30px;transform:rotate(-.6deg)}
 .brief h2{margin:2px 0 14px}
 .brief ul{margin:0 0 24px;padding-left:22px;display:grid;gap:10px;font-size:18px;line-height:1.5}
@@ -447,15 +458,48 @@ const TCODE=(new URLSearchParams(location.search).get('code')||'').trim().toUppe
 const TESTER={code:TCODE,state:TCODE?'checking':'none',name:'',send:'idle'};
 const TT={
  checking:{en:'Checking your link…',vi:'Đang kiểm tra đường link…'},
- hi:{en:'Hi {n}. This link works once, and your result is sent automatically when you finish.',vi:'Chào {n}. Đường link này chỉ dùng được một lần, kết quả sẽ tự động được gửi khi bạn hoàn thành.'},
+ hi:{en:'Hi {n}. This link works once, and your answers are sent automatically when you finish.',vi:'Chào {n}. Đường link này chỉ dùng được một lần, câu trả lời sẽ tự động được gửi khi bạn hoàn thành.'},
  used:{en:'This link has already been used. Ask for a new link to play again.',vi:'Đường link này đã được sử dụng. Hãy xin link mới để chơi lại.'},
  unknown:{en:'This link isn’t valid. Check that you copied all of it, or ask for a new one.',vi:'Đường link không hợp lệ. Hãy kiểm tra lại link hoặc xin link mới.'},
  offline:{en:'Your link couldn’t be checked. Check your internet connection, then reload the page.',vi:'Không kiểm tra được đường link. Hãy kiểm tra kết nối mạng rồi tải lại trang.'},
- sending:{en:'Sending your result…',vi:'Đang gửi kết quả…'},
- sent:{en:'Your result has been sent.',vi:'Kết quả của bạn đã được gửi.'},
- failed:{en:'Your result couldn’t be sent.',vi:'Chưa gửi được kết quả.'},
- retry:{en:'Send again',vi:'Gửi lại'}
+ sending:{en:'Sending your answers…',vi:'Đang gửi câu trả lời…'},
+ sent:{en:'Your answers have been sent.',vi:'Câu trả lời của bạn đã được gửi.'},
+ failed:{en:'Your answers couldn’t be sent.',vi:'Chưa gửi được câu trả lời.'},
+ retry:{en:'Send again',vi:'Gửi lại'},
+ thx:{en:'Thank you for taking the test',vi:'Cảm ơn bạn đã tham gia bài kiểm tra'},
+ thx1:{en:'Thank you, {n}. You have finished all four rounds.',vi:'Cảm ơn {n}. Bạn đã hoàn thành cả bốn phần.'},
+ thx2:{en:'You will get your feedback soon.',vi:'Bạn sẽ sớm nhận được nhận xét.'}
 };
+const CF={
+ rdy:{en:'Start the questions?',vi:'Bắt đầu trả lời câu hỏi?'},
+ rdyp:{en:'The information will be hidden, and you won’t see it again.',vi:'Thông tin sẽ được ẩn đi và bạn không xem lại được nữa.'},
+ part:{en:'Move on to the next part?',vi:'Chuyển sang phần tiếp theo?'},
+ partp:{en:'Your answers will be saved, and you can’t come back to change them.',vi:'Câu trả lời sẽ được lưu và bạn không thể quay lại để sửa.'},
+ sit:{en:'Go to the next situation?',vi:'Sang tình huống tiếp theo?'},
+ sitp:{en:'Your choice will be saved, and you can’t change it later.',vi:'Lựa chọn sẽ được lưu và bạn không thể đổi lại.'},
+ fin:{en:'Finish the test?',vi:'Hoàn thành bài kiểm tra?'},
+ finp:{en:'Your answers will be saved and sent. You can’t change them after this.',vi:'Câu trả lời sẽ được lưu và gửi đi. Sau bước này bạn không thể sửa nữa.'},
+ yes:{en:'Yes, continue',vi:'Đồng ý, tiếp tục'},
+ no:{en:'Go back',vi:'Quay lại'}
+};
+let cfId=null;
+function cfText(id){
+ if(id==='rdy')return[CF.rdy,CF.rdyp];
+ if(id==='svg2')return[CF.fin,CF.finp];
+ if(id==='nx3'){const cur=SC[S.si],nx=SC[S.si+1];if(nx&&nx.part===cur.part)return[CF.sit,CF.sitp]}
+ return[CF.part,CF.partp];
+}
+function openCf(id){cfId=id;let el=document.getElementById('cf');
+ if(!el){el=document.createElement('div');el.id='cf';el.className='cf';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','cfh');document.body.appendChild(el)}
+ const [h,p]=cfText(id);
+ el.innerHTML=`<div class="sheet"><h3 id="cfh">${L(h)}</h3><p>${L(p)}</p><div class="row"><button class="sec" id="cfNo">${L(CF.no)}</button><button class="pri" id="cfYes">${L(CF.yes)}</button></div></div>`;
+ el.hidden=false;document.getElementById('cfNo').focus();
+}
+function closeCf(){cfId=null;const el=document.getElementById('cf');if(el){el.hidden=true;el.innerHTML=''}}
+const NEEDCF=new Set(['rdy','sv1','sv2','lk1','lk2','nx3','svg1','svg2']);
+function thanksHtml(){
+ return `<div class="thanks sheet"><h2>${L(TT.thx)}</h2><p>${L(TT.thx1).replace('{n}',`<b>${esc(TESTER.name)}</b>`)}</p><p>${L(TT.thx2)}</p><p class="sendst" id="sendst" role="status">${sendHtml()}</p></div>`;
+}
 async function checkTester(){
  if(!TCODE)return;
  try{const r=await fetch('/api/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:TCODE})});const d=await r.json();
@@ -590,7 +634,7 @@ function render(){
  if(s==='g2'){const n=Object.keys(S.dl).length;
   h=`<h2>${L(TX.g2h)}</h2>${WHO.map((t,i)=>`<div class="task"><p>${esc(L(t.t))}</p><div class="dl">${DL.map(b=>`<button class="opt" data-dl="${i}" data-k="${b.k}" aria-pressed="${S.dl[i]===b.k}">${L(b.n)}</button>`).join('')}</div></div>`).join('')}
   <div class="row sp bar-foot"><span class="hint">${n}/${WHO.length}</span><button class="pri" id="svg2" ${n<WHO.length?'disabled':''}>${L(TX.results)}</button></div>`;}
- if(s==='res')h=resHtml();
+ if(s==='res')h=TCODE?thanksHtml():resHtml();
  A.innerHTML=h;
  if(s==='m1s')startTimer(60,'m1q');if(s==='m2s')startTimer(60,'m2q');
 }
@@ -653,36 +697,42 @@ function resHtml(){
 function startTimer(n,next){
  tick=setInterval(()=>{tleft--;const tb=$('#tb'),tl=$('#tl');if(tb)tb.style.width=(tleft/n*100)+'%';if(tl)tl.textContent=tleft+L(TX.sec);if(tleft<=0)go(next)},1000);
 }
-function go(scr){tscr=null;S.scr=scr;S.sel=null;render();window.scrollTo(0,0)}
+function go(scr){closeCf();tscr=null;S.scr=scr;S.sel=null;render();window.scrollTo(0,0)}
 function keep(){const y=window.scrollY;render();window.scrollTo(0,y)}
 
 /* ---------- events ---------- */
+function act(id){
+ if(id==='rdy')return go(S.scr==='m1s'?'m1q':'m2q');
+ if(id==='sv1')return go('bm2');
+ if(id==='sv2')return go('bl1');
+ if(id==='lk1'){lockPart(1);return go('bl2')}
+ if(id==='lk2'){lockPart(2);S.si=0;return go('bs1')}
+ if(id==='nx3'){const cur=SC[S.si];S.si++;if(S.si>=SC.length)return go('bg1');return go(SC[S.si].part===cur.part?S.scr:'bs2')}
+ if(id==='svg1')return go('bg2');
+ if(id==='svg2'){go('res');return sendResult()}
+}
 document.addEventListener('click',e=>{
- const b=e.target.closest('button,[data-cell]');if(!b)return;
+ const b=e.target.closest('button,[data-cell]');if(!b){if(cfId&&e.target.id==='cf')closeCf();return}
+ if(b.id==='cfNo'){const id=cfId;closeCf();const t=document.getElementById(id);if(t)t.focus();return}
+ if(b.id==='cfYes'){const id=cfId;closeCf();return act(id)}
+ if(cfId)return;
+ if(NEEDCF.has(b.id)&&!b.disabled)return openCf(b.id);
  if(b.id==='lEN'||b.id==='lVI'){S.lang=b.id==='lEN'?'en':'vi';return keep()}
  if(b.id==='go'){if(!canStart())return;return go('bm1')}
  if(b.id==='resend'){TESTER.send='idle';return sendResult()}
  if(b.id==='begin')return go(BRIEF[S.scr].go);
- if(b.id==='rdy')return go(S.scr==='m1s'?'m1q':'m2q');
  if(b.dataset.q){S[b.dataset.q][+b.dataset.i]=+b.dataset.j;return keep()}
- if(b.id==='sv1')return go('bm2');
- if(b.id==='sv2')return go('bl1');
  if(b.dataset.cls){S.sel=S.sel===b.dataset.cls?null:b.dataset.cls;return keep()}
  if(b.dataset.rm){delete S.place[b.dataset.rm];if(S.sel===b.dataset.rm)S.sel=null;return keep()}
  if(b.dataset.cell&&S.sel){const d=b.dataset.cell.slice(0,3),s=b.dataset.cell[3];const old=S.place[S.sel];S.place[S.sel]={d,s,t:old?old.t:''};S.sel=null;return keep()}
- if(b.id==='lk1'){lockPart(1);return go('bl2')}
- if(b.id==='lk2'){lockPart(2);S.si=0;return go('bs1')}
  if(b.dataset.op){S.sp[S.si]=+b.dataset.op;return keep()}
- if(b.id==='nx3'){const cur=SC[S.si];S.si++;if(S.si>=SC.length)return go('bg1');return go(SC[S.si].part===cur.part?S.scr:'bs2')}
  if(b.dataset.bk){S.bk[+b.dataset.bk]=b.dataset.k;return keep()}
- if(b.id==='svg1')return go('bg2');
  if(b.dataset.dl){S.dl[+b.dataset.dl]=b.dataset.k;return keep()}
- if(b.id==='svg2'){go('res');return sendResult()}
  if(b.id==='again'){if(TESTER.state==='ok'&&TESTER.send!=='idle')TESTER.state='used';S=fresh(S.lang);return go('intro')}
  if(b.id==='copy'){const sc=scores();const txt=`${L(TX.title)}: ${sc.all}/100 (${L(RANKS.find(r=>sc.all>=r[0])[1])})\n${L(TX.steps[0])} ${sc.mem}, ${L(TX.steps[1])} ${sc.log}, ${L(TX.steps[2])} ${sc.str}, ${L(TX.steps[3])} ${sc.man}`;
   const fail=()=>{$('#toast').textContent=txt};try{navigator.clipboard.writeText(txt).then(()=>{$('#toast').textContent=L(TX.copied)}).catch(fail)}catch(_){fail()}return}
 });
-document.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('[data-cell]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}});
+document.addEventListener('keydown',e=>{if(cfId&&e.key==='Escape'){const id=cfId;closeCf();const t=document.getElementById(id);if(t)t.focus();return}const c=e.target.closest&&e.target.closest('[data-cell]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}});
 document.addEventListener('change',e=>{const s=e.target.closest('[data-tch]');if(!s)return;S.place[s.dataset.tch].t=s.value;keep()});
 
 /* ---------- boot ---------- */
