@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Timetable Master</title>
+<meta name="claude:search" content="A four-round browser game for academic managers at a language centre: memorise a morning briefing, build a weekly teacher timetable under constraints, handle staffing crises, and sort an inbox of tasks. It ends with a score for memory, logic, strategy and management plus a short assessment. Looks like a staff-room whiteboard with handwritten marker headings, sticky notes and class magnets, in English or Vietnamese. A scheduling puzzle and management simulation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Patrick+Hand&display=swap">
+<style>
+:root{color-scheme:light dark;
+--board:light-dark(#f6f7f3,#1a1f23);--grid:light-dark(rgba(31,79,209,.07),rgba(200,215,255,.05));
+--paper:light-dark(#ffffff,#252c33);--paper2:light-dark(#f0f2ee,#2d353d);
+--ink:light-dark(#1c2230,#eef1ea);--soft:light-dark(#596273,#a9b2be);--line:light-dark(#c9cfd8,#434c57);
+--rail:light-dark(#dde1e6,#2a3037);--railedge:light-dark(#b9bfc8,#141819);
+--blue:light-dark(#1f4fd1,#86a8ff);--red:light-dark(#d7263d,#ff7584);--green:light-dark(#0e8a5e,#55d6a0);
+--hl:#ffe14a;--hlink:#2a2100;--hlsoft:light-dark(rgba(255,225,74,.45),rgba(255,225,74,.18));
+--hand:"Patrick Hand","Comic Neue",cursive;--sans:"Be Vietnam Pro",system-ui,sans-serif;
+--wob:14px 6px 16px 5px/6px 14px 5px 16px;--wob2:6px 16px 5px 14px/14px 5px 16px 6px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background-color:var(--board);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:var(--hand);font-weight:400;line-height:1.05;margin:0;letter-spacing:.2px}
+h1{font-size:clamp(48px,8vw,84px)}
+h2{font-size:clamp(34px,5vw,46px)}
+h3{font-size:25px}
+p{margin:0 0 10px}
+button{font:600 16px/1.3 var(--sans);cursor:pointer;border:0;min-height:44px;padding:9px 18px;color:var(--ink)}
+button:focus-visible,select:focus-visible,[data-cell]:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.pri{background:var(--hl);color:var(--hlink);border-radius:var(--wob);box-shadow:3px 3px 0 var(--ink);font-weight:700}
+.pri:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.sec{background:var(--paper);border:2px solid var(--ink);border-radius:var(--wob2);box-shadow:3px 3px 0 var(--ink)}
+.sec:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+/* rail */
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:10px max(1.5vw,12px) 12px;background:var(--rail);border-bottom:5px solid var(--railedge);box-shadow:0 8px 14px -10px rgba(0,0,0,.5)}
+.brand{display:flex;align-items:center;gap:10px;font:30px/1 var(--hand)}
+.steps{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:0;list-style:none;font-weight:600;font-size:15px;color:var(--soft)}
+.steps li{display:flex;align-items:center;gap:6px;padding:2px 6px}
+.steps b{font:22px/1 var(--hand);color:var(--soft)}
+.steps .on{color:var(--hlink);background:linear-gradient(transparent 18%,var(--hl) 18%,var(--hl) 86%,transparent 86%)}
+.steps .on b{color:var(--hlink)}
+.steps .done{color:var(--ink)}.steps .done b{color:var(--green)}
+.lang{display:flex;border:2px solid var(--ink);border-radius:var(--wob2);overflow:hidden}
+.lang button{background:var(--paper);min-height:38px;padding:4px 14px;border-radius:0}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+main{max-width:1560px;margin:0 auto;padding:24px max(1.5vw,12px) 48px}
+.board{padding:0}
+.lead{font-size:18px;color:var(--soft);max-width:62ch}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.sp{justify-content:space-between}
+/* intro */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,4vw,48px);align-items:center;min-height:min(64vh,560px)}
+.hero p{font-size:19px;max-width:34ch}
+.hero .go{font-size:19px;padding:13px 28px;margin-top:10px}
+.hero svg{width:100%;height:auto;display:block}
+.rounds{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px 26px}
+.rounds li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px}
+.rounds b{grid-row:span 2;font:52px/.9 var(--hand);color:var(--blue)}
+.rounds strong{font:26px/1.1 var(--hand)}
+.rounds span{color:var(--soft);font-size:15px}
+.foot{color:var(--soft);font-size:14px;margin-top:28px}
+/* memory */
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:22px 18px;margin:22px 0 26px}
+.note{position:relative;background:#ffec85;color:#2a2100;padding:22px 16px 16px;border-radius:2px 2px 18px 2px;box-shadow:0 10px 14px -8px rgba(0,0,0,.45);font:22px/1.25 var(--hand);min-height:128px}
+.note::before{content:"";position:absolute;top:-8px;left:50%;width:70px;height:18px;margin-left:-35px;background:rgba(255,255,255,.55);transform:rotate(-3deg)}
+.note:nth-child(3n+1){background:#ffe14a;transform:rotate(-1.5deg)}.note:nth-child(3n+2){background:#ffd2dc;transform:rotate(1deg)}.note:nth-child(4n){background:#c8f0dc;transform:rotate(-.6deg)}
+.timer{height:14px;flex:1 1 200px;border:2px solid var(--ink);border-radius:var(--wob);overflow:hidden;background:var(--paper)}
+.timer i{display:block;height:100%;background:var(--red);transition:width 1s linear}
+#tl{font:26px/1 var(--hand);min-width:3.2em}
+.q{padding:18px 0;border-top:2px dashed var(--line)}
+.q h3{font:600 18px/1.4 var(--sans);margin-bottom:10px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.opt{background:var(--paper);border:2px solid var(--line);border-radius:var(--wob);text-align:left;font-weight:500;position:relative}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt[aria-pressed=true]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:light-dark(#eef3ff,#26335a)}
+.opt.right{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green);background:light-dark(#e6f6ee,#173a2d);opacity:1}
+.opt.wrong{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:light-dark(#fdebed,#41212a);text-decoration:line-through;text-decoration-color:var(--red);opacity:1}
+.opt.right::after{content:"✓";position:absolute;right:12px;top:50%;transform:translateY(-50%);font:26px var(--hand);color:var(--green)}
+.score{font:34px/1 var(--hand);color:var(--blue)}
+.bar-foot{margin-top:18px}
+/* logic */
+.r2{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:28px;align-items:start;margin-top:18px}
+.sheet{background:var(--paper);border-radius:3px;padding:16px;box-shadow:0 12px 18px -12px rgba(0,0,0,.4);position:relative}
+.sheet::before{content:"";position:absolute;top:-9px;left:28px;width:64px;height:18px;background:light-dark(rgba(215,38,61,.25),rgba(255,117,132,.25));transform:rotate(-4deg)}
+.teach{display:grid;gap:6px;margin-top:10px}
+.t{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.t:last-child{border-bottom:0}
+.t b{font-weight:700}
+.t small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0}
+.tag{font-size:13px;font-weight:600;padding:0 7px;border-radius:99px;color:#fff;background:var(--c)}
+.load{font:26px/1 var(--hand)}
+.load.full{color:var(--red)}
+.rules{margin:10px 0 0;padding-left:20px;font-size:15px}
+.rules li{margin-bottom:6px}
+.rules li::marker{color:var(--blue)}
+.tray{display:flex;flex-wrap:wrap;gap:10px;min-height:64px;padding:12px;border:2px dashed var(--line);border-radius:var(--wob);margin:10px 0 16px;align-items:center}
+.tray>span{color:var(--soft);font-weight:600}
+.chip{position:relative;display:flex;align-items:center;gap:6px;background:light-dark(#fff,#323b45);color:var(--ink);border-radius:8px;padding:6px 8px 6px 26px;font-weight:700;font-size:14px;border-top:5px solid var(--c);box-shadow:0 2px 0 rgba(0,0,0,.18),0 8px 10px -8px rgba(0,0,0,.5)}
+.chip::before{content:"";position:absolute;left:8px;top:50%;width:11px;height:11px;margin-top:-6px;border-radius:50%;background:var(--c);box-shadow:inset -2px -2px 0 rgba(0,0,0,.25)}
+button.chip{min-height:44px;transition:transform .15s}
+.chip[aria-pressed=true],.chip:has(.nm[aria-pressed=true]){transform:rotate(-3deg) translateY(-3px);box-shadow:0 0 0 3px var(--hl),0 14px 16px -8px rgba(0,0,0,.5)}
+.chip.bad{box-shadow:0 0 0 3px var(--red),0 8px 10px -8px rgba(0,0,0,.5)}
+.chip select{font:600 14px var(--sans);border:1px solid var(--line);border-radius:6px;padding:4px;min-height:36px;background:var(--paper2);color:var(--ink);max-width:120px}
+.chip .x{min-height:32px;min-width:32px;padding:0;background:var(--paper2);border-radius:50%;font-size:18px;line-height:1}
+.chip .nm{background:none;padding:0 2px;min-height:32px;font-weight:700;font-size:14px}
+.grid{display:grid;grid-template-columns:62px minmax(0,1fr) minmax(0,1fr);gap:8px}
+.gh{font:24px/1 var(--hand);color:var(--soft);text-align:center;padding:4px 0 2px}
+.day{font:26px/1 var(--hand);display:flex;align-items:center;justify-content:center;border-right:3px solid var(--ink)}
+.cell{min-height:96px;background:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.03));border:2px solid var(--line);border-radius:var(--wob);padding:6px;display:flex;flex-direction:column;gap:6px;text-align:left;font-weight:600}
+.cell.tgt{border:2px dashed var(--ink);background:var(--hlsoft);cursor:pointer}
+.cell .cap{font:17px/1 var(--hand);color:var(--soft)}
+.viol{margin-top:16px;padding:14px 16px;border:2px solid var(--red);border-radius:var(--wob);background:light-dark(#fff5f6,#33202a)}
+.viol b{font:24px/1.1 var(--hand);font-weight:400;color:var(--red)}
+.viol.okk{border-color:var(--green);background:light-dark(#f0faf5,#183129)}.viol.okk b{color:var(--green)}
+.viol ul{margin:6px 0 0;padding-left:20px}
+.hint{color:var(--soft);font-size:14px}
+/* strategy */
+.r3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:28px;align-items:start;margin-top:14px}
+.count{font:24px/1 var(--hand);color:var(--soft)}
+.scene{display:flex;gap:16px;align-items:center;margin:14px 0 18px}
+.scene p{font:24px/1.3 var(--hand);margin:0}
+.choices{display:grid;gap:10px}
+.choices .opt{min-height:60px;padding:12px 16px}
+.fb{margin-top:16px;padding:14px 16px;background:var(--paper);border-left:6px solid var(--c,var(--blue));box-shadow:0 10px 16px -12px rgba(0,0,0,.4)}
+.fb b{font:26px/1.1 var(--hand);font-weight:400;color:var(--c,var(--blue))}
+.eff{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.eff span{font-size:13px;font-weight:700;padding:1px 9px;border-radius:99px}
+.up{background:light-dark(#e2f5ec,#173a2d);color:var(--green)}.dn{background:light-dark(#fde6e9,#41212a);color:var(--red)}
+.meters{display:grid;gap:14px}
+.m label{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
+.m label span:last-child{font:22px/1 var(--hand)}
+.bar{height:14px;border:2px solid var(--ink);border-radius:var(--wob);overflow:hidden;background:var(--paper2)}
+.bar i{display:block;height:100%;background:var(--blue);transition:width .5s}
+/* management */
+.task{display:grid;gap:10px;border-top:2px dashed var(--line);padding:16px 0}
+.task p{margin:0;font-weight:600}
+.bk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bk .opt{text-align:center;padding:6px;font-size:15px}
+.bk .opt.right::after{content:none}
+.why{font:20px/1.3 var(--hand);color:var(--blue);margin:0}
+/* result */
+.res{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:32px;align-items:start;margin-top:10px}
+.grade{position:relative;width:min(300px,80%);aspect-ratio:1.35;display:grid;place-items:center}
+.grade svg{position:absolute;inset:0;width:100%;height:100%}
+.grade strong{font:clamp(88px,15vw,132px)/1 var(--hand);color:var(--red);font-weight:400}
+.grade small{position:absolute;right:4%;bottom:12%;font:24px var(--hand);color:var(--red)}
+.rank{font:34px/1.1 var(--hand);margin:6px 0 22px;padding:0 6px;display:inline-block;background:linear-gradient(transparent 55%,var(--hl) 55%,var(--hl) 92%,transparent 92%)}
+.sk{display:grid;grid-template-columns:112px minmax(0,1fr) 44px;gap:10px;align-items:center;margin-bottom:12px;font-weight:600}
+.sk>span:last-child{font:26px/1 var(--hand);text-align:right}
+.sk .bar{height:20px}
+.sk.hi .bar i{background:var(--green)}.sk.lo .bar i{background:var(--red)}
+.box{padding:16px 0;border-top:2px dashed var(--line)}
+.box:first-child{border-top:0;padding-top:0}
+.box ul{margin:6px 0 0;padding-left:20px}
+.box li{margin-bottom:4px}
+.box p{margin:6px 0 0}
+.toast{color:var(--green);font-weight:700}
+.side{margin-top:26px}
+@media(max-width:860px){.hero,.r2,.r3,.res{grid-template-columns:minmax(0,1fr)}.hero{min-height:0}}
+@media(max-width:560px){.bk{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr)}.chip{flex-wrap:wrap}.steps li:not(.on) span{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.note,.chip{transform:none!important}}
+/* v3: parts, progress pips, report */
+.brief{max-width:680px;margin:40px auto 24px;padding:28px 32px 30px;transform:rotate(-.6deg)}
+.brief h2{margin:2px 0 14px}
+.brief ul{margin:0 0 24px;padding-left:22px;display:grid;gap:10px;font-size:18px;line-height:1.5}
+.brief li::marker{color:var(--blue)}
+@media(prefers-reduced-motion:reduce){.brief{transform:none}}
+@media(max-width:560px){.brief{padding:22px 18px;margin-top:20px}}
+.groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:18px 0 24px;max-width:1200px}
+.grp h3{font:30px/1 var(--hand);color:var(--blue);margin:0 0 4px}
+@media(max-width:860px){.groups{grid-template-columns:minmax(0,1fr)}}
+.r3c{display:grid;grid-template-columns:minmax(220px,260px) minmax(0,1fr) minmax(200px,240px);grid-template-areas:"lt mid rt";gap:22px;align-items:start;margin-top:16px}
+.r3c .lt{grid-area:lt}.r3c .mid{grid-area:mid}.r3c .rt{grid-area:rt}
+.r3c .mid>h3{margin:0}.r3c .tray{margin-top:8px}
+.r3c .t{grid-template-columns:36px minmax(0,1fr) auto;gap:8px}.r3c .t svg{width:36px;height:36px}
+.r3c .rules{font-size:14px}
+@media(max-width:1080px){.r3c{grid-template-columns:minmax(200px,240px) minmax(0,1fr);grid-template-areas:"lt mid" "lt rt"}}
+@media(max-width:760px){.r3c{grid-template-columns:minmax(0,1fr);grid-template-areas:"lt" "mid" "rt"}}
+.guide{list-style:none;margin:10px 0 18px;padding:12px 16px;background:var(--hlsoft);border-radius:var(--wob2);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px;font-size:15px;max-width:820px}
+.guide b{font-weight:700}
+@media(max-width:560px){.guide{grid-template-columns:minmax(0,1fr)}}
+.steps li{flex-wrap:nowrap}
+.pips{display:inline-flex;gap:3px;margin-left:2px}
+.pips i{width:9px;height:9px;border-radius:50%;border:2px solid currentColor;opacity:.55}
+.pips i.done{background:currentColor;opacity:1}
+.pips i.now{background:var(--hl);border-color:var(--hlink);opacity:1}
+.partline{font:24px/1.1 var(--hand);color:var(--blue);margin:2px 0 6px}
+.opt[aria-pressed=true]::after{content:"";position:absolute;right:12px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px light-dark(#eef3ff,#26335a),0 0 0 5px var(--blue)}
+.bk .opt[aria-pressed=true]::after,.dl .opt[aria-pressed=true]::after{content:none}
+.coming{margin-top:14px;padding-top:12px;border-top:2px dashed var(--line)}
+.coming p{margin:0 0 6px;color:var(--soft);font-size:14px}
+.coming .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip.ghost{opacity:.6;box-shadow:none;border-style:dashed;border-width:2px 2px 2px 2px;border-color:var(--c);padding-left:24px}
+.chip.locked{opacity:.78;box-shadow:none;background:var(--paper2)}
+.chip.locked .who{font-weight:500;color:var(--soft)}
+.saved{display:inline-flex;align-items:center;gap:6px;font:22px/1 var(--hand);color:var(--green)}
+.dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.dl .opt{text-align:center;padding:6px;font-size:15px}
+/* report card */
+.card{background:var(--paper);padding:18px 20px 8px;box-shadow:0 14px 22px -14px rgba(0,0,0,.45);background-image:repeating-linear-gradient(transparent 0 39px,light-dark(rgba(31,79,209,.12),rgba(134,168,255,.12)) 39px 40px);border-left:3px solid light-dark(rgba(215,38,61,.35),rgba(255,117,132,.35))}
+.card table{width:100%;border-collapse:collapse}
+.card td{height:40px;padding:0 6px;vertical-align:middle}
+.card td:first-child{font:21px/1 var(--hand);color:var(--blue);width:44px}
+.card td:last-child{text-align:right;font:24px/1 var(--hand);white-space:nowrap}
+.card tr.sub td:last-child{color:var(--red)}
+.card .rnd td{font:26px/1 var(--hand);color:var(--ink)}
+.card .rnd td:last-child{color:var(--ink)}
+details{border-top:2px dashed var(--line);padding:4px 0}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;font:26px/1.1 var(--hand);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";display:inline-grid;place-items:center;width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;font:20px/1 var(--sans)}
+details[open] summary::before{content:"−"}
+summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.rv{list-style:none;margin:4px 0 14px;padding:0;display:grid;gap:10px}
+.rv li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 8px;align-items:start}
+.rv .mk{font:24px/1 var(--hand);text-align:center}
+.rv .mk.y{color:var(--green)}.rv .mk.n{color:var(--red)}.rv .mk.h{color:var(--blue)}
+.rv p{margin:0}
+.rv .you{color:var(--soft);font-size:15px}
+.rv .fix{font-size:15px}
+.rv .fix b{color:var(--green)}
+@media(max-width:560px){.dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="4" width="24" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 11h24M11 11v15M19 11v15" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="14" width="5" height="4" rx="1" fill="#d7263d"/><rect x="21" y="19" width="5" height="4" rx="1" fill="#1f4fd1"/><circle cx="7" cy="4" r="2.6" fill="#ffe14a" stroke="currentColor" stroke-width="1.2"/></svg><span id="bt">Timetable Master</span></div>
+  <ol class="steps" id="steps"></ol>
+  <div class="lang" role="group" aria-label="Language"><button id="lEN" aria-pressed="true">EN</button><button id="lVI" aria-pressed="false">VI</button></div>
+</header>
+<main id="app"><p>Loading the whiteboard…</p></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S;
+const L=o=>o==null?'':(typeof o==='string'?o:(o[S.lang]??o.en));
+
+/* ---------- data ---------- */
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAYN={Mon:{en:'Mon',vi:'T2'},Tue:{en:'Tue',vi:'T3'},Wed:{en:'Wed',vi:'T4'},Thu:{en:'Thu',vi:'T5'},Fri:{en:'Fri',vi:'T6'},Sat:{en:'Sat',vi:'T7'},Sun:{en:'Sun',vi:'CN'}};
+const SLOTN={A:'17:30',B:'19:30'};
+const rooms=d=>d==='Tue'?1:2;
+const SKN={Kids:{en:'Kids',vi:'Kids'},Starters:{en:'Starters',vi:'Starters'},Movers:{en:'Movers',vi:'Movers'},IELTS:{en:'IELTS',vi:'IELTS'},Talk:{en:'Speaking',vi:'Giao tiếp'}};
+const SKC={Kids:'#d7263d',Starters:'#e8770f',Movers:'#0e8a5e',IELTS:'#1f4fd1',Talk:'#7b3fc4'};
+const GRP=[['Mon','Wed','Fri'],['Tue','Thu','Sat'],['Sat','Sun']];
+const T=[
+ {id:'lan',n:{en:'Ms. Lan',vi:'Cô Lan'},c:'#d7263d',hair:0,sk:['Kids','Starters'],d:GRP[0],s:['A','B'],max:3},
+ {id:'mai',n:{en:'Ms. Mai',vi:'Cô Mai'},c:'#c2378f',hair:2,sk:['Kids','Movers'],d:GRP[1],s:['A','B'],max:3},
+ {id:'huy',n:{en:'Mr. Huy',vi:'Thầy Huy'},c:'#1f4fd1',hair:1,sk:['IELTS'],d:GRP[1],s:['A','B'],max:2},
+ {id:'khoa',n:{en:'Mr. Khoa (new)',vi:'Thầy Khoa (mới)'},c:'#e8770f',hair:5,sk:['Kids'],d:GRP[1],s:['A','B'],max:1},
+ {id:'thao',n:{en:'Ms. Thảo',vi:'Cô Thảo'},c:'#7b3fc4',hair:4,sk:['IELTS','Talk'],d:GRP[2],s:['A','B'],max:2},
+ {id:'duc',n:{en:'Mr. Đức',vi:'Thầy Đức'},c:'#0e8a5e',hair:3,sk:['Movers','Starters','Talk'],d:GRP[2],s:['A','B'],max:3}
+];
+const TM=Object.fromEntries(T.map(t=>[t.id,t]));
+const C=[
+ {id:'k1',n:'Kid 1',sk:'Kids',slot:'A',part:1},{id:'k2',n:'Kid 2',sk:'Kids',slot:'A',part:1},{id:'k3',n:'Kid 3',sk:'Kids',slot:'A',part:1},
+ {id:'sa',n:'Starters A',sk:'Starters',slot:'A',part:1},{id:'sb',n:'Starters B',sk:'Starters',part:1},
+ {id:'ma',n:'Movers A',sk:'Movers',part:2},{id:'mb',n:'Movers B',sk:'Movers',part:2},
+ {id:'i5',n:'IELTS 5.0',sk:'IELTS',slot:'B',part:2},{id:'i6',n:'IELTS 6.5',sk:'IELTS',slot:'B',part:2},
+ {id:'sc',n:{en:'Speaking Club',vi:'CLB Giao tiếp'},sk:'Talk',day:'Sat',part:2}
+];
+const CM=Object.fromEntries(C.map(c=>[c.id,c]));
+const PAIRS=[['k2','ma'],['ma','mb']];
+const RULES=[
+ {en:'Each class needs a teacher who has its skill tag.',vi:'Mỗi lớp cần giáo viên có đúng kỹ năng (tag) của lớp.'},
+ {en:'Teachers only work on their listed days, and never two classes at once.',vi:'Giáo viên chỉ dạy đúng ngày đã ghi và không dạy hai lớp cùng lúc.'},
+ {en:'No teacher goes over their weekly maximum.',vi:'Không giáo viên nào vượt số lớp tối đa mỗi tuần.'},
+ {en:'Kid classes and Starters A start at 17:30 (young learners). IELTS classes run at 19:30 (working adults).',vi:'Các lớp Kid và Starters A học lúc 17:30 (học sinh nhỏ). Lớp IELTS học lúc 19:30 (người đi làm).'},
+ {en:'Speaking Club is on Saturday.',vi:'CLB Giao tiếp học vào thứ Bảy.'},
+ {en:'Two rooms per time slot. Tuesday has one room (Room 2 is closed for repair).',vi:'Mỗi khung giờ có 2 phòng. Thứ Ba chỉ còn 1 phòng (phòng 2 đóng để sửa).'},
+ {en:'Not on the same day: Kid 2 and Movers A (siblings), and Movers A and B.',vi:'Không xếp cùng ngày: Kid 2 và Movers A (anh chị em ruột), và Movers A với Movers B.'}
+];
+
+const NOTES=[
+ {en:'Ms. Mai is on leave next Thursday.',vi:'Cô Mai nghỉ phép thứ Năm tuần sau.'},
+ {en:'Bảo’s parent (Kid 2) wants a call back about a makeup lesson before Wednesday.',vi:'Phụ huynh bé Bảo (Kid 2) cần gọi lại về buổi học bù trước thứ Tư.'},
+ {en:'Room 2 is closed on Tuesday for projector repair.',vi:'Phòng 2 đóng cửa thứ Ba để sửa máy chiếu.'},
+ {en:'Mr. Huy’s IELTS mock tests must be printed by Thursday.',vi:'Đề thi thử IELTS của thầy Huy phải in xong trước thứ Năm.'},
+ {en:'New teacher Mr. Khoa starts Tuesday and needs a briefing first.',vi:'Giáo viên mới thầy Khoa bắt đầu thứ Ba, cần được hướng dẫn trước.'},
+ {en:'Order 24 Starters books.',vi:'Đặt 24 cuốn sách Starters.'},
+ {en:'Ms. Thảo’s contract renewal meeting is Saturday at 9:00.',vi:'Họp gia hạn hợp đồng với cô Thảo: thứ Bảy lúc 9:00.'},
+ {en:'Mr. Đức was observed teaching Movers B, and he’s waiting for feedback.',vi:'Thầy Đức đã được dự giờ lớp Movers B và đang chờ góp ý.'}
+];
+const Q1=[
+ {q:{en:'Who is on leave next Thursday?',vi:'Ai nghỉ phép thứ Năm tuần sau?'},o:[{en:'Ms. Lan',vi:'Cô Lan'},{en:'Ms. Mai',vi:'Cô Mai'},{en:'Ms. Thảo',vi:'Cô Thảo'},{en:'Mr. Đức',vi:'Thầy Đức'}],a:1},
+ {q:{en:'How many Starters books need ordering?',vi:'Cần đặt bao nhiêu cuốn sách Starters?'},o:['12','20','24','42'],a:2},
+ {q:{en:'What is Ms. Thảo’s Saturday meeting about?',vi:'Cuộc họp thứ Bảy với cô Thảo về việc gì?'},o:[{en:'Contract renewal',vi:'Gia hạn hợp đồng'},{en:'Observation feedback',vi:'Góp ý dự giờ'},{en:'A pay rise',vi:'Tăng lương'},{en:'A leave request',vi:'Xin nghỉ phép'}],a:0},
+ {q:{en:'By when must Bảo’s parent get a call back?',vi:'Phải gọi lại cho phụ huynh bé Bảo trước khi nào?'},o:[{en:'Before Monday',vi:'Trước thứ Hai'},{en:'Before Wednesday',vi:'Trước thứ Tư'},{en:'Before Friday',vi:'Trước thứ Sáu'},{en:'This weekend',vi:'Cuối tuần này'}],a:1},
+ {q:{en:'Which class was Mr. Đức observed teaching?',vi:'Thầy Đức được dự giờ ở lớp nào?'},o:['Movers A','Starters A','Movers B',{en:'Speaking Club',vi:'CLB Giao tiếp'}],a:2}
+];
+const Q2=[
+ {q:{en:'Who can teach IELTS?',vi:'Ai dạy được IELTS?'},o:[{en:'Mr. Huy only',vi:'Chỉ thầy Huy'},{en:'Mr. Huy and Ms. Thảo',vi:'Thầy Huy và cô Thảo'},{en:'Ms. Thảo and Mr. Đức',vi:'Cô Thảo và thầy Đức'},{en:'Mr. Huy and Ms. Mai',vi:'Thầy Huy và cô Mai'}],a:1},
+ {q:{en:'Which days does Ms. Lan work?',vi:'Cô Lan làm việc những ngày nào?'},o:[{en:'Tue, Thu, Sat',vi:'T3, T5, T7'},{en:'Sat, Sun',vi:'T7, CN'},{en:'Mon, Tue, Wed',vi:'T2, T3, T4'},{en:'Mon, Wed, Fri',vi:'T2, T4, T6'}],a:3},
+ {q:{en:'Who can take only one class a week?',vi:'Ai chỉ nhận được một lớp mỗi tuần?'},o:[{en:'Ms. Mai',vi:'Cô Mai'},{en:'Mr. Huy',vi:'Thầy Huy'},{en:'Mr. Khoa',vi:'Thầy Khoa'},{en:'Ms. Thảo',vi:'Cô Thảo'}],a:2},
+ {q:{en:'Who works only at the weekend?',vi:'Ai chỉ dạy vào cuối tuần?'},o:[{en:'Ms. Lan and Ms. Mai',vi:'Cô Lan và cô Mai'},{en:'Ms. Thảo and Mr. Đức',vi:'Cô Thảo và thầy Đức'},{en:'Mr. Huy and Mr. Khoa',vi:'Thầy Huy và thầy Khoa'},{en:'Ms. Mai and Ms. Thảo',vi:'Cô Mai và cô Thảo'}],a:1},
+ {q:{en:'Who can teach Movers?',vi:'Ai dạy được Movers?'},o:[{en:'Ms. Lan and Mr. Đức',vi:'Cô Lan và thầy Đức'},{en:'Ms. Mai and Ms. Lan',vi:'Cô Mai và cô Lan'},{en:'Mr. Khoa and Ms. Mai',vi:'Thầy Khoa và cô Mai'},{en:'Ms. Mai and Mr. Đức',vi:'Cô Mai và thầy Đức'}],a:3}
+];
+const MET=[{k:'q',n:{en:'Teaching quality',vi:'Chất lượng dạy'}},{k:'p',n:{en:'Parent trust',vi:'Niềm tin phụ huynh'}},{k:'m',n:{en:'Team morale',vi:'Tinh thần đội ngũ'}},{k:'b',n:{en:'Budget',vi:'Ngân sách'}}];
+const SC=[
+ {part:1,who:'huy',t:{en:'Thursday, 18:00. Mr. Huy texts that he has a fever. IELTS 6.5 starts at 19:30.',vi:'Thứ Năm, 18:00. Thầy Huy nhắn tin bị sốt. Lớp IELTS 6.5 bắt đầu lúc 19:30.'},o:[
+  {t:{en:'Ask Ms. Thảo to cover (qualified, but it’s her day off) and pay her overtime.',vi:'Nhờ cô Thảo dạy thay (đủ chuyên môn nhưng hôm nay cô nghỉ) và trả lương ngoài giờ.'},p:20,e:{m:-3,b:-5},f:{en:'Students get a qualified teacher and Thảo is paid fairly for her evening.',vi:'Học viên vẫn có giáo viên đủ chuyên môn, cô Thảo được trả công xứng đáng.'}},
+  {t:{en:'Cancel and schedule a makeup lesson next week.',vi:'Huỷ buổi học và xếp buổi bù tuần sau.'},p:9,e:{p:-10,q:-4},f:{en:'Safe, but adult learners who planned their evening lose trust.',vi:'An toàn nhưng học viên người lớn đã sắp xếp thời gian sẽ mất niềm tin.'}},
+  {t:{en:'Merge IELTS 6.5 into tonight’s IELTS 5.0 group.',vi:'Gộp lớp IELTS 6.5 vào lớp IELTS 5.0 tối nay.'},p:3,e:{q:-15,p:-8},f:{en:'Two levels in one room means neither group gets the right lesson.',vi:'Hai trình độ chung một lớp thì không nhóm nào được học đúng bài.'}},
+  {t:{en:'Ask Mr. Huy to teach online anyway.',vi:'Yêu cầu thầy Huy vẫn dạy online.'},p:2,e:{m:-12,q:-5},f:{en:'Pushing a sick teacher costs morale far beyond one lesson.',vi:'Ép giáo viên đang ốm dạy làm giảm tinh thần cả đội, thiệt hại hơn một buổi học.'}}]},
+ {part:1,who:'thao',t:{en:'Ms. Thảo and Mr. Đức both ask for the same Saturday off for family events. Speaking Club runs that Saturday.',vi:'Cô Thảo và thầy Đức cùng xin nghỉ một ngày thứ Bảy vì việc gia đình. Hôm đó có CLB Giao tiếp.'},o:[
+  {t:{en:'Approve whoever asked first; the other teaches and gets first pick next time.',vi:'Duyệt cho người xin trước; người còn lại dạy và được ưu tiên lần sau.'},p:20,e:{m:2},f:{en:'A clear, fair rule that both can accept, and the class still runs.',vi:'Quy tắc rõ ràng, công bằng mà cả hai chấp nhận được, lớp vẫn diễn ra.'}},
+  {t:{en:'Approve both and teach Speaking Club yourself.',vi:'Duyệt cả hai và tự mình dạy CLB Giao tiếp.'},p:14,e:{m:6,q:-2},f:{en:'Generous and it works once, but it can’t become a habit.',vi:'Rộng lượng và dùng được một lần, nhưng không thể thành thói quen.'}},
+  {t:{en:'Approve both and cancel Speaking Club.',vi:'Duyệt cả hai và huỷ buổi CLB Giao tiếp.'},p:7,e:{m:6,p:-8,q:-4},f:{en:'The team is happy, but students pay the price.',vi:'Đội ngũ vui nhưng học viên chịu thiệt.'}},
+  {t:{en:'Deny both: weekends are busy.',vi:'Từ chối cả hai vì cuối tuần bận.'},p:2,e:{m:-12},f:{en:'A blanket no to family events hurts morale with two strong teachers.',vi:'Từ chối thẳng việc gia đình làm giảm tinh thần của hai giáo viên giỏi.'}}]},
+ {part:1,who:'duc',t:{en:'Mr. Đức, one of your strongest teachers, says he’s exhausted and asks to drop one class mid-term.',vi:'Thầy Đức, một trong những giáo viên giỏi nhất, nói rằng thầy kiệt sức và xin bớt một lớp giữa khoá.'},o:[
+  {t:{en:'Talk it through, then hand one class to Mr. Khoa after training, with Đức mentoring.',vi:'Trao đổi kỹ, sau đó giao một lớp cho thầy Khoa sau khi đào tạo, thầy Đức kèm cặp.'},p:20,e:{m:8,q:-2},f:{en:'You protect a key teacher and grow a new one at the same time.',vi:'Vừa giữ được giáo viên chủ chốt vừa phát triển giáo viên mới.'}},
+  {t:{en:'Offer a bonus to keep all his classes.',vi:'Thưởng thêm để thầy giữ nguyên số lớp.'},p:9,e:{b:-8},f:{en:'Money doesn’t fix exhaustion; the problem comes back later.',vi:'Tiền không giải quyết được sự kiệt sức; vấn đề sẽ quay lại.'}},
+  {t:{en:'Approve it and cancel that class.',vi:'Đồng ý và huỷ lớp đó.'},p:6,e:{m:4,p:-10},f:{en:'Kind to Đức, but the students lose their class.',vi:'Tốt cho thầy Đức nhưng học viên mất lớp.'}},
+  {t:{en:'Refuse: it’s mid-term.',vi:'Từ chối vì đang giữa khoá.'},p:2,e:{m:-15},f:{en:'A burnt-out teacher teaches worse and may leave.',vi:'Giáo viên kiệt sức sẽ dạy kém đi và có thể nghỉ việc.'}}]},
+ {part:2,who:'mai',t:{en:'A Kid 2 parent asks to move the whole class from Monday to Thursday for swimming lessons. The other 9 families are happy with Monday.',vi:'Một phụ huynh lớp Kid 2 muốn chuyển cả lớp từ thứ Hai sang thứ Năm để con đi học bơi. 9 gia đình còn lại vẫn muốn thứ Hai.'},o:[
+  {t:{en:'Offer the child a seat in Kid 3 on Thursday, same level.',vi:'Mời bé học lớp Kid 3 vào thứ Năm, cùng trình độ.'},p:20,e:{p:8},f:{en:'One family is solved without disturbing nine others.',vi:'Giải quyết được cho một gia đình mà không ảnh hưởng chín gia đình khác.'}},
+  {t:{en:'Move the whole class to Thursday.',vi:'Chuyển cả lớp sang thứ Năm.'},p:4,e:{p:-8,m:-3},f:{en:'You please one family and upset nine, and the teacher’s week shifts too.',vi:'Làm vừa lòng một gia đình nhưng chín gia đình khác không vui, lịch giáo viên cũng bị xáo trộn.'}},
+  {t:{en:'Say no politely, with no alternative.',vi:'Từ chối lịch sự, không đưa phương án khác.'},p:8,e:{p:-6},f:{en:'Fair to the group, but an alternative would have kept this family happy.',vi:'Công bằng với cả lớp, nhưng có phương án thay thế thì gia đình này đã hài lòng.'}},
+  {t:{en:'Say you’ll think about it, then leave it.',vi:'Hứa sẽ xem xét rồi để đó.'},p:0,e:{p:-12},f:{en:'Silence is the fastest way to lose a parent’s trust.',vi:'Im lặng là cách nhanh nhất để mất niềm tin của phụ huynh.'}}]},
+ {part:2,who:'lan',t:{en:'A parent writes in the Kid 1 Zalo group that Ms. Lan raised her voice at their child. Other parents are reading.',vi:'Một phụ huynh viết trong nhóm Zalo lớp Kid 1 rằng cô Lan đã to tiếng với con mình. Các phụ huynh khác đang đọc.'},o:[
+  {t:{en:'Reply in the group that you’ll call them today, then hear the parent and Ms. Lan before deciding anything.',vi:'Trả lời trong nhóm rằng bạn sẽ gọi điện ngay hôm nay, rồi nghe cả phụ huynh và cô Lan trước khi quyết định.'},p:20,e:{p:4,m:2},f:{en:'You answer quickly in public, keep the details private and hear both sides.',vi:'Bạn phản hồi nhanh trước mọi người, trao đổi riêng chi tiết và nghe cả hai phía.'}},
+  {t:{en:'Apologise in the group and promise to move the child to another teacher.',vi:'Xin lỗi trong nhóm và hứa chuyển bé sang giáo viên khác.'},p:6,e:{p:2,m:-10},f:{en:'Quick, but it judges Ms. Lan before anyone has heard her side.',vi:'Nhanh nhưng đã kết luận về cô Lan trước khi nghe cô giải thích.'}},
+  {t:{en:'Defend Ms. Lan in the group: she’s an experienced teacher.',vi:'Bênh vực cô Lan trong nhóm: cô là giáo viên nhiều kinh nghiệm.'},p:3,e:{p:-12,m:2},f:{en:'Arguing in front of other parents turns one complaint into a public fight.',vi:'Tranh luận trước các phụ huynh khác biến một lời phàn nàn thành cuộc tranh cãi công khai.'}},
+  {t:{en:'Delete the message and say nothing.',vi:'Xoá tin nhắn và không nói gì.'},p:0,e:{p:-15},f:{en:'Deleting it looks like hiding the problem, and the parent will push harder.',vi:'Xoá tin nhắn giống như che giấu vấn đề, và phụ huynh sẽ phản ứng mạnh hơn.'}}]},
+ {part:2,who:'lan',t:{en:'12 new students want Starters. The two Starters classes have 14 and 15 students (max 16).',vi:'Có 12 học viên mới muốn học Starters. Hai lớp Starters hiện có 14 và 15 em (tối đa 16).'},o:[
+  {t:{en:'Open Starters C with a qualified teacher who has room in their week.',vi:'Mở lớp Starters C với giáo viên đủ chuyên môn còn trống lịch.'},p:20,e:{b:-6,q:4,p:8},f:{en:'A small upfront cost buys quality and twelve happy families.',vi:'Chi phí ban đầu nhỏ đổi lại chất lượng và mười hai gia đình hài lòng.'}},
+  {t:{en:'Hire an untrained part-timer tomorrow to open the class.',vi:'Tuyển ngay một giáo viên bán thời gian chưa được đào tạo để mở lớp.'},p:9,e:{q:-8,b:-4,p:4},f:{en:'Fast, but an untrained teacher risks the reputation the new families came for.',vi:'Nhanh nhưng giáo viên chưa đào tạo dễ ảnh hưởng uy tín mà phụ huynh tin tưởng.'}},
+  {t:{en:'Waitlist all 12 until next term.',vi:'Cho cả 12 em chờ đến khoá sau.'},p:6,e:{p:-10,b:-5},f:{en:'You keep quality but lose revenue and probably some of these families.',vi:'Giữ được chất lượng nhưng mất doanh thu và có thể mất luôn các gia đình này.'}},
+  {t:{en:'Add 6 to each existing class (20 and 21 students).',vi:'Thêm 6 em vào mỗi lớp hiện có (20 và 21 em).'},p:3,e:{q:-12,m:-6,b:8},f:{en:'More money now, but overcrowded classes hurt learning and teachers.',vi:'Có thêm tiền trước mắt nhưng lớp quá đông làm giảm chất lượng và mệt giáo viên.'}}]}
+];
+const BK=[{k:'now',n:{en:'Do now',vi:'Làm ngay'},h:{en:'urgent, and it needs you',vi:'gấp và cần chính bạn làm'}},{k:'sch',n:{en:'Schedule',vi:'Lên lịch'},h:{en:'important, but not urgent',vi:'quan trọng nhưng chưa gấp'}},{k:'del',n:{en:'Delegate',vi:'Giao việc'},h:{en:'needed, but someone else can do it',vi:'cần làm nhưng người khác làm được'}},{k:'drop',n:{en:'Drop',vi:'Bỏ qua'},h:{en:'not worth your time this week',vi:'không đáng thời gian tuần này'}}];
+const TASKS=[
+ {t:{en:'Call back Bảo’s parent about the makeup lesson (promised before Wednesday). It’s Tuesday.',vi:'Gọi lại phụ huynh bé Bảo về buổi học bù (đã hứa trước thứ Tư). Hôm nay là thứ Ba.'},a:'now',w:{en:'A promise to a parent, due tomorrow.',vi:'Lời hứa với phụ huynh, hạn ngày mai.'}},
+ {t:{en:'Print the IELTS mock tests for Thursday.',vi:'In đề thi thử IELTS cho thứ Năm.'},a:'del',w:{en:'Needed, but someone else can do it.',vi:'Cần làm, nhưng người khác làm được.'}},
+ {t:{en:'Brief new teacher Mr. Khoa before his first class this afternoon.',vi:'Hướng dẫn thầy Khoa trước buổi dạy đầu tiên chiều nay.'},a:'now',w:{en:'Urgent, and his first class is today.',vi:'Gấp, buổi dạy đầu tiên là hôm nay.'}},
+ {t:{en:'Plan next term’s curriculum review.',vi:'Lên kế hoạch rà soát giáo trình khoá sau.'},a:'sch',w:{en:'Important, not urgent: block time for it.',vi:'Quan trọng nhưng chưa gấp: đặt lịch để làm.'}},
+ {t:{en:'Order 24 Starters books (stock runs out next week).',vi:'Đặt 24 cuốn sách Starters (tuần sau hết hàng).'},a:'del',w:{en:'Routine admin with a clear spec.',vi:'Việc hành chính rõ ràng.'}},
+ {t:{en:'Write observation feedback for Mr. Đức (Movers B).',vi:'Viết góp ý dự giờ cho thầy Đức (Movers B).'},a:'sch',w:{en:'Important and yours to give: schedule it this week.',vi:'Quan trọng và phải do bạn viết: đặt lịch trong tuần.'}},
+ {t:{en:'Answer a vendor’s newsletter about new whiteboards.',vi:'Trả lời email quảng cáo bảng trắng của nhà cung cấp.'},a:'drop',w:{en:'Neither urgent nor important.',vi:'Không gấp, không quan trọng.'}},
+ {t:{en:'Rearrange the shelves in the staff room.',vi:'Sắp xếp lại kệ trong phòng giáo viên.'},a:'drop',w:{en:'Nice to have, and it can wait.',vi:'Có thì tốt, có thể để lại.'}}
+];
+const DL=[{k:'me',n:{en:'You',vi:'Bạn'},h:{en:'big decisions and promises you made',vi:'quyết định lớn và những lời bạn đã hứa'}},{k:'desk',n:{en:'Front desk',vi:'Lễ tân'},h:{en:'ordering, admin and messages to parents',vi:'đặt hàng, hành chính và nhắn tin phụ huynh'}},{k:'ta',n:{en:'Teaching assistant',vi:'Trợ giảng'},h:{en:'class materials and marking',vi:'chuẩn bị tài liệu và chấm bài'}},{k:'sen',n:{en:'Experienced teacher',vi:'Giáo viên lâu năm'},h:{en:'teaching and coaching other teachers',vi:'giảng dạy và hướng dẫn giáo viên khác'}}];
+const WHO=[
+ {t:{en:'Print and sort the IELTS mock tests for Thursday.',vi:'In và sắp xếp đề thi thử IELTS cho thứ Năm.'},a:'ta',w:{en:'Classroom prep a TA handles every week.',vi:'Việc chuẩn bị lớp mà trợ giảng làm hằng tuần.'}},
+ {t:{en:'Order 24 Starters books from the supplier.',vi:'Đặt 24 cuốn sách Starters từ nhà cung cấp.'},a:'desk',w:{en:'Purchasing and stock sit with the front desk.',vi:'Mua hàng và kho thuộc về lễ tân.'}},
+ {t:{en:'Mentor Mr. Khoa through his first month.',vi:'Kèm cặp thầy Khoa trong tháng đầu.'},a:'sen',w:{en:'A new teacher learns most from an experienced one.',vi:'Giáo viên mới học được nhiều nhất từ giáo viên lâu năm.'}},
+ {t:{en:'Call Bảo’s parent about the makeup lesson you promised.',vi:'Gọi phụ huynh bé Bảo về buổi học bù mà bạn đã hứa.'},a:'me',w:{en:'You made the promise, so you keep it.',vi:'Bạn đã hứa thì bạn giữ lời.'}},
+ {t:{en:'Send this week’s timetable to all parents on Zalo.',vi:'Gửi thời khoá biểu tuần này cho phụ huynh qua Zalo.'},a:'desk',w:{en:'Routine parent communication, once the timetable is set.',vi:'Thông báo định kỳ cho phụ huynh khi lịch đã chốt.'}},
+ {t:{en:'Decide whether to open a Starters C class.',vi:'Quyết định có mở lớp Starters C hay không.'},a:'me',w:{en:'A staffing and budget decision is the manager’s call.',vi:'Quyết định về nhân sự và ngân sách là việc của quản lý.'}},
+ {t:{en:'Mark Movers B homework and enter the scores.',vi:'Chấm bài tập lớp Movers B và nhập điểm.'},a:'ta',w:{en:'Routine marking with a key: a TA job.',vi:'Chấm bài theo đáp án: việc của trợ giảng.'}},
+ {t:{en:'Teach a trial lesson for a new Starters family.',vi:'Dạy buổi học thử cho một gia đình mới muốn học Starters.'},a:'sen',w:{en:'First impressions need a strong, experienced teacher.',vi:'Ấn tượng đầu tiên cần một giáo viên giỏi, nhiều kinh nghiệm.'}}
+];
+
+const TX={
+ title:{en:'Timetable Master',vi:'Bậc thầy xếp lịch'},
+ steps:[{en:'Memory',vi:'Trí nhớ'},{en:'Logic',vi:'Logic'},{en:'Strategy',vi:'Chiến lược'},{en:'Management',vi:'Quản lý'}],
+ lead:{en:'You’re the academic manager of a busy English centre. Six teachers, ten classes, one week, and a phone that won’t stop ringing.',vi:'Bạn là quản lý học thuật của một trung tâm tiếng Anh đông học viên. Sáu giáo viên, mười lớp, một tuần và chiếc điện thoại không ngừng reo.'},
+ r:[{en:'Memorise a morning briefing, then the teachers’ timetables.',vi:'Ghi nhớ thông báo buổi sáng, sau đó là lịch của giáo viên.'},
+    {en:'Build the week in two parts: young learners first, then teens and adults.',vi:'Xếp lịch tuần trong hai phần: học sinh nhỏ trước, sau đó là thiếu niên và người lớn.'},
+    {en:'Handle six problems: three about staff, three about parents and growth.',vi:'Xử lý sáu tình huống: ba về giáo viên, ba về phụ huynh và phát triển.'},
+    {en:'Sort Tuesday’s inbox, then hand each job to the right person.',vi:'Phân loại hộp thư thứ Ba, rồi giao từng việc cho đúng người.'}],
+ start:{en:'Start the week',vi:'Bắt đầu tuần mới'},begin:{en:'Start this part',vi:'Bắt đầu phần này'},
+ time:{en:'About 12 minutes. Answers are saved as you go, and you see how you did at the end.',vi:'Khoảng 12 phút. Câu trả lời được lưu lại, kết quả hiện ở cuối trò chơi.'},
+ part:{en:'Part',vi:'Phần'},of2:{en:'of 2',vi:'/ 2'},
+ m1h:{en:'Morning briefing',vi:'Thông báo buổi sáng'},
+ m1p:{en:'Read these 8 notes. They disappear when the time runs out or when you’re ready.',vi:'Đọc 8 ghi chú này. Chúng sẽ biến mất khi hết giờ hoặc khi bạn sẵn sàng.'},
+ m2h:{en:'Teacher timetables',vi:'Lịch của giáo viên'},
+ m2p:{en:'Learn who teaches what, and when. These cards disappear too.',vi:'Ghi nhớ ai dạy gì và khi nào. Các thẻ này cũng sẽ biến mất.'},
+ ready:{en:'I’m ready',vi:'Tôi đã sẵn sàng'},sec:{en:'s',vi:' giây'},
+ mq1:{en:'What was in the briefing?',vi:'Thông báo sáng nay có gì?'},
+ mq2:{en:'What do you remember about the teachers?',vi:'Bạn nhớ gì về các giáo viên?'},
+ save:{en:'Save answers',vi:'Lưu câu trả lời'},
+ l1h:{en:'Young learners’ week',vi:'Lịch học sinh nhỏ'},
+ l2h:{en:'Teens and adults',vi:'Thiếu niên và người lớn'},
+ lp:{en:'Tap a class, then tap a time slot. Choose its teacher in the dropdown. Tap a placed class’s name to pick it up again.',vi:'Chạm vào một lớp, rồi chạm vào khung giờ. Chọn giáo viên trong ô chọn. Chạm vào tên lớp đã xếp để nhấc lên lại.'},
+ l2p:{en:'Part 1 is fixed on the board. Fit the remaining five classes around it.',vi:'Phần 1 đã được cố định trên bảng. Hãy xếp năm lớp còn lại xung quanh.'},
+ coming:{en:'Coming in part 2',vi:'Sẽ xếp ở phần 2'},
+ teachers:{en:'Teachers',vi:'Giáo viên'},rules:{en:'Rules',vi:'Quy tắc'},
+ tray:{en:'Classes to place',vi:'Lớp cần xếp'},
+ allplaced:{en:'All classes in this part are on the board.',vi:'Đã xếp hết các lớp của phần này.'},
+ pick:{en:'Teacher…',vi:'Giáo viên…'},
+ room:{en:'room',vi:'phòng'},rooms:{en:'rooms',vi:'phòng'},
+ lock1:{en:'Save part 1',vi:'Lưu phần 1'},lock2:{en:'Save the timetable',vi:'Lưu thời khoá biểu'},
+ nocheck:{en:'There’s no checking. Your timetable is scored at the end.',vi:'Không có bước kiểm tra. Lịch của bạn sẽ được chấm ở cuối.'},
+ s1h:{en:'Staff problems',vi:'Tình huống về giáo viên'},
+ s2h:{en:'Parents and growth',vi:'Phụ huynh và phát triển'},
+ crisis:{en:'Situation',vi:'Tình huống'},of:{en:'of',vi:'/'},
+ choose:{en:'Pick the option you’d go with. You can change it before moving on.',vi:'Chọn phương án bạn sẽ làm. Bạn có thể đổi trước khi chuyển tiếp.'},
+ nextsit:{en:'Next situation',vi:'Tình huống tiếp theo'},savep:{en:'Save this part',vi:'Lưu phần này'},
+ g1h:{en:'Tuesday’s inbox',vi:'Hộp thư thứ Ba'},
+ g1p:{en:'Put each task in one box. Think about urgency, importance and who should do it.',vi:'Xếp mỗi việc vào một nhóm. Hãy nghĩ về độ gấp, mức quan trọng và ai nên làm.'},
+ g2h:{en:'Who should do it?',vi:'Ai nên làm việc này?'},
+ g2p:{en:'Hand each job to the right person. Keep for yourself only what needs you.',vi:'Giao mỗi việc cho đúng người. Chỉ giữ lại những việc cần chính bạn.'},
+ results:{en:'Save and see my result',vi:'Lưu và xem kết quả'},
+ rk:{en:'Your report card',vi:'Phiếu kết quả của bạn'},
+ str:{en:'Strengths',vi:'Điểm mạnh'},work:{en:'Work on',vi:'Cần cải thiện'},
+ centre:{en:'Your centre after the week',vi:'Trung tâm của bạn sau một tuần'},
+ rev:{en:'Your answers',vi:'Câu trả lời của bạn'},
+ yours:{en:'You answered',vi:'Bạn chọn'},right:{en:'Answer',vi:'Đáp án'},none:{en:'No answer',vi:'Chưa trả lời'},
+ better:{en:'Better choice',vi:'Lựa chọn tốt hơn'},
+ noprob:{en:'No problems in this part.',vi:'Phần này không có lỗi.'},
+ how:{en:'How scoring works',vi:'Cách tính điểm'},
+ howt:{en:'Each round is out of 100 and split into two parts of 50. The overall score is the average of the four rounds. Memory: 10 points per question. Logic: each part starts at 50 and loses 10 per timetable problem. Strategy: up to 20 points per situation, scaled to 100. Management: 6.25 points per task placed correctly.',vi:'Mỗi vòng tối đa 100 điểm, chia thành hai phần, mỗi phần 50 điểm. Tổng điểm là trung bình của bốn vòng. Trí nhớ: 10 điểm mỗi câu. Logic: mỗi phần bắt đầu từ 50 và trừ 10 điểm cho mỗi lỗi lịch. Chiến lược: tối đa 20 điểm mỗi tình huống, quy đổi về thang 100. Quản lý: 6,25 điểm cho mỗi việc xếp đúng.'},
+ again:{en:'Play again',vi:'Chơi lại'},
+ copy:{en:'Copy result',vi:'Sao chép kết quả'},copied:{en:'Copied',vi:'Đã sao chép'},
+ foot:{en:'All teachers, classes and events are examples for the game.',vi:'Mọi giáo viên, lớp học và sự việc đều là ví dụ trong trò chơi.'},
+ remove:{en:'Remove',vi:'Gỡ'}
+};
+const PARTN=[[TX.m1h,TX.m2h],[TX.l1h,TX.l2h],[TX.s1h,TX.s2h],[TX.g1h,TX.g2h]];
+const RANKS=[[85,{en:'Master scheduler',vi:'Bậc thầy xếp lịch'}],[70,{en:'Steady coordinator',vi:'Điều phối viên vững vàng'}],[50,{en:'Developing manager',vi:'Quản lý đang tiến bộ'}],[0,{en:'Needs a system',vi:'Cần xây dựng hệ thống'}]];
+const SKT={
+ mem:{hi:{en:'You hold details in your head: names, dates, promises and who works when.',vi:'Bạn ghi nhớ chi tiết rất tốt: tên, ngày, lời hứa và lịch của từng giáo viên.'},lo:{en:'Details slip under pressure. A daily task list and a one-page teacher availability sheet would carry them for you.',vi:'Chi tiết dễ bị quên khi áp lực. Một danh sách việc hằng ngày và một trang tóm tắt lịch giáo viên sẽ giúp bạn.'}},
+ log:{hi:{en:'You juggle many constraints at once and plan ahead, so part 2 still fits.',vi:'Bạn xử lý nhiều ràng buộc cùng lúc và tính trước, nên phần 2 vẫn xếp được.'},lo:{en:'Some constraints got missed. Place the hardest classes first (fewest possible teachers) and keep loads free for what’s coming next.',vi:'Một số ràng buộc bị bỏ sót. Hãy xếp các lớp khó nhất trước (ít giáo viên phù hợp nhất) và chừa chỗ cho các lớp sắp tới.'}},
+ str:{hi:{en:'Under pressure you weigh students, parents, staff and money, and pick the balanced option.',vi:'Khi gặp áp lực, bạn cân nhắc học viên, phụ huynh, giáo viên và chi phí để chọn phương án cân bằng.'},lo:{en:'Some quick fixes helped one group at another’s expense. Look for the option that solves the root problem for everyone.',vi:'Một vài cách xử lý nhanh làm lợi cho nhóm này nhưng thiệt cho nhóm khác. Hãy tìm phương án giải quyết gốc rễ cho tất cả.'}},
+ man:{hi:{en:'You know what to do yourself, what to hand off, to whom, and what to drop.',vi:'Bạn biết việc gì tự làm, việc gì giao đi, giao cho ai và việc gì nên bỏ.'},lo:{en:'Prioritising needs work. Ask of each task: is it urgent, is it important, and am I the only one who can do it?',vi:'Cần cải thiện cách ưu tiên. Với mỗi việc, hãy hỏi: có gấp không, có quan trọng không, và có phải chỉ mình làm được không?'}}
+};
+const KEYS=['mem','log','str','man'];
+
+/* ---------- helpers ---------- */
+const HAIR=['M10 22c0-12 8-17 14-17s14 5 14 17c-3-6-8-9-14-9s-11 3-14 9z M8 24c0 10 2 18 5 20l2-18z M40 24c0 10-2 18-5 20l-2-18z','M11 20c1-9 7-13 13-13s12 4 13 13c-4-4-8-5-13-5s-9 1-13 5z','M9 24c0-13 7-19 15-19s15 6 15 19l-4-8c-4 2-14 2-22 0z M9 24c-1 8 1 14 4 16l1-14z M39 24c1 8-1 14-4 16l-1-14z','M12 19c2-8 7-11 12-11s10 3 12 11c-3-3-6-3-8-2-3-2-8-2-16 2z','M8 26c0-14 7-21 16-21s16 7 16 21c-2-8-8-12-16-12S10 18 8 26z M8 26c0 8 1 13 3 15l2-15z M40 26c0 8-1 13-3 15l-2-15z','M12 18c1-7 6-11 12-11 7 0 11 4 12 11l-5-3-3 3-4-4-4 4-3-3z'];
+const HC=['#2b1a12','#1b1b1b','#5a2d14','#2b2b2b','#3b2414','#1f140c'];
+function av(t,sz=44){const i=t.hair;return `<svg width="${sz}" height="${sz}" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="${t.c}"/><path d="M14 48c1-8 5-12 10-12s9 4 10 12z" fill="#fff" opacity=".9"/><circle cx="24" cy="25" r="11" fill="#f3c9a6"/><path d="${HAIR[i]}" fill="${HC[i]}"/><circle cx="20" cy="25" r="1.6" fill="#1b1b1b"/><circle cx="28" cy="25" r="1.6" fill="#1b1b1b"/><path d="M20.5 30c2 2 5 2 7 0" stroke="#9b4a35" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const nm=c=>L(c.n);
+const BRIEF={bm1:{pos:[0,0],h:TX.m1h,go:'m1s',p:[{en:'You’ll see 8 notes from this morning’s briefing for 60 seconds.',vi:'Bạn sẽ xem 8 ghi chú trong thông báo sáng nay trong 60 giây.'},{en:'Then they disappear, and you answer 5 questions about them.',vi:'Sau đó ghi chú biến mất và bạn trả lời 5 câu hỏi.'},{en:'Press “I’m ready” if you finish reading early.',vi:'Bấm “Tôi đã sẵn sàng” nếu bạn đọc xong sớm.'}]},
+ bm2:{pos:[0,1],h:TX.m2h,go:'m2s',p:[{en:'You’ll see the six teachers for 60 seconds, grouped by the days they work.',vi:'Bạn sẽ xem sáu giáo viên trong 60 giây, chia nhóm theo ngày làm việc.'},{en:'Each card shows what they teach and the most classes they can take in a week.',vi:'Mỗi thẻ ghi môn họ dạy và số lớp tối đa mỗi tuần.'},{en:'Then answer 5 questions. You’ll use the same teachers in the next round.',vi:'Sau đó trả lời 5 câu hỏi. Vòng sau cũng dùng các giáo viên này.'}]},
+ bl1:{pos:[1,0],h:TX.l1h,go:'l1',p:[{en:'Place the 5 young learners’ classes on the week: Kid 1, 2 and 3, and Starters A and B.',vi:'Xếp 5 lớp học sinh nhỏ vào lịch tuần: Kid 1, 2, 3 và Starters A, B.'},{en:'Tap a class, then tap a time slot. Choose its teacher in the dropdown. Tap a placed class’s name to pick it up again.',vi:'Chạm vào một lớp, rồi chạm vào khung giờ. Chọn giáo viên trong ô chọn. Chạm vào tên lớp đã xếp để nhấc lên lại.'},{en:'Teachers are on the left and the rules are on the right. Five more classes come in part 2, so leave room for them.',vi:'Giáo viên ở bên trái, quy tắc ở bên phải. Phần 2 còn năm lớp nữa, nên hãy chừa chỗ.'},{en:'Nothing is checked as you go. Your timetable is scored at the end.',vi:'Không có bước kiểm tra. Lịch của bạn được chấm ở cuối.'}]},
+ bl2:{pos:[1,1],h:TX.l2h,go:'l2',p:[{en:'Your part 1 classes are now fixed on the board.',vi:'Các lớp ở phần 1 đã được cố định trên bảng.'},{en:'Fit the other 5 around them: Movers A and B, IELTS 5.0 and 6.5, and Speaking Club.',vi:'Xếp 5 lớp còn lại xung quanh: Movers A, B, IELTS 5.0, 6.5 và CLB Giao tiếp.'},{en:'The controls and rules are the same as part 1.',vi:'Cách thao tác và quy tắc giống phần 1.'}]},
+ bs1:{pos:[2,0],h:TX.s1h,go:'s1',p:[{en:'Three problems with your teachers, one at a time.',vi:'Ba tình huống về giáo viên, lần lượt từng tình huống.'},{en:'Pick the option you’d go with. You can change it before moving on.',vi:'Chọn phương án bạn sẽ làm. Bạn có thể đổi trước khi chuyển tiếp.'},{en:'Your choices affect teaching quality, parent trust, team morale and budget. You see the effect at the end.',vi:'Lựa chọn ảnh hưởng đến chất lượng dạy, niềm tin phụ huynh, tinh thần đội ngũ và ngân sách. Bạn sẽ thấy kết quả ở cuối.'}]},
+ bs2:{pos:[2,1],h:TX.s2h,go:'s2',p:[{en:'Three problems with parents and a growing centre.',vi:'Ba tình huống về phụ huynh và sự phát triển của trung tâm.'},{en:'It works the same way: pick one option for each.',vi:'Cách chơi giống phần trước: chọn một phương án cho mỗi tình huống.'}]},
+ bg1:{pos:[3,0],h:TX.g1h,go:'g1',p:[{en:'It’s Tuesday and 8 tasks are waiting.',vi:'Hôm nay là thứ Ba và có 8 việc đang chờ.'},{en:'Put each task in one box: Do now, Schedule, Delegate or Drop.',vi:'Xếp mỗi việc vào một nhóm: Làm ngay, Lên lịch, Giao việc hoặc Bỏ qua.'},{en:'Think about urgency, importance and who should do it.',vi:'Hãy nghĩ về độ gấp, mức quan trọng và ai nên làm.'}]},
+ bg2:{pos:[3,1],h:TX.g2h,go:'g2',p:[{en:'Hand each of 8 jobs to the right person: you, the front desk, a teaching assistant or an experienced teacher.',vi:'Giao 8 việc cho đúng người: bạn, lễ tân, trợ giảng hoặc giáo viên lâu năm.'},{en:'Keep for yourself only what needs you.',vi:'Chỉ giữ lại những việc cần chính bạn.'}]}};
+const SEQ=['intro','bm1','m1s','m1q','bm2','m2s','m2q','bl1','l1','bl2','l2','bs1','s1','bs2','s2','bg1','g1','bg2','g2','res'];
+const POS={...Object.fromEntries(Object.entries(BRIEF).map(([k,v])=>[k,v.pos])),m1s:[0,0],m1q:[0,0],m2s:[0,1],m2q:[0,1],l1:[1,0],l2:[1,1],s1:[2,0],s2:[2,1],g1:[3,0],g2:[3,1]};
+
+function fresh(lang){return{v:6,lang:lang||'en',scr:'intro',a1:[],a2:[],place:{},sel:null,lv1:null,lv2:null,si:0,sco:SC.map(()=>shuffle([0,1,2,3])),sp:[],bk:{},dl:{}}}
+
+/* ---------- timetable problems ---------- */
+function problems(ids){
+ const out=[],pl=S.place,load={},busy={},use={},set=new Set(ids);
+ const add=(k,m)=>out.push({k,m});
+ for(const id of ids){const c=CM[id],p=pl[id];
+  if(!p){add('np'+id,{en:`${nm(c)} is not placed.`,vi:`Lớp ${nm(c)} chưa được xếp.`});continue}
+  const w={en:`${nm(c)} (${DAYN[p.d].en} ${SLOTN[p.s]})`,vi:`${nm(c)} (${DAYN[p.d].vi} ${SLOTN[p.s]})`};
+  if(c.slot&&c.slot!==p.s)add('sl'+id,{en:`${w.en} must start at ${SLOTN[c.slot]}.`,vi:`${w.vi} phải học lúc ${SLOTN[c.slot]}.`});
+  if(c.day&&c.day!==p.d)add('dy'+id,{en:`${w.en} must be on Saturday.`,vi:`${w.vi} phải học thứ Bảy.`});
+  use[p.d+p.s]=(use[p.d+p.s]||0)+1;
+  if(!p.t){add('nt'+id,{en:`${w.en} has no teacher.`,vi:`${w.vi} chưa có giáo viên.`});continue}
+  const t=TM[p.t];
+  if(!t.sk.includes(c.sk))add('sk'+id,{en:`${t.n.en} can’t teach ${SKN[c.sk].en}, so can’t take ${nm(c)}.`,vi:`${t.n.vi} không dạy ${SKN[c.sk].vi} nên không nhận được lớp ${nm(c)}.`});
+  if(!t.d.includes(p.d)||!t.s.includes(p.s))add('av'+id,{en:`${t.n.en} doesn’t work on ${DAYN[p.d].en} at ${SLOTN[p.s]}, when ${nm(c)} is placed.`,vi:`${t.n.vi} không làm việc lúc ${SLOTN[p.s]} ${DAYN[p.d].vi}, giờ của lớp ${nm(c)}.`});
+  load[t.id]=(load[t.id]||0)+1;const k=t.id+p.d+p.s;busy[k]=(busy[k]||0)+1;
+ }
+ for(const k in busy)if(busy[k]>1){const t=TM[T.find(x=>k.startsWith(x.id)).id];add('bz'+k,{en:`${t.n.en} is booked for two classes at ${DAYN[k.slice(-4,-1)].en} ${SLOTN[k.slice(-1)]}.`,vi:`${t.n.vi} bị xếp hai lớp cùng lúc (${DAYN[k.slice(-4,-1)].vi} ${SLOTN[k.slice(-1)]}).`})}
+ for(const id in load){const t=TM[id];if(load[id]>t.max)add('mx'+id+load[id],{en:`${t.n.en} has ${load[id]} classes (max ${t.max}).`,vi:`${t.n.vi} có ${load[id]} lớp (tối đa ${t.max}).`})}
+ for(const k in use){const d=k.slice(0,3);if(use[k]>rooms(d))add('rm'+k+use[k],{en:`${DAYN[d].en} ${SLOTN[k[3]]} needs ${use[k]} rooms but has ${rooms(d)}.`,vi:`${DAYN[d].vi} ${SLOTN[k[3]]} cần ${use[k]} phòng nhưng chỉ có ${rooms(d)}.`})}
+ for(const [x,y] of PAIRS){if(!set.has(x)||!set.has(y))continue;const a=pl[x],b=pl[y];if(a&&b&&a.d===b.d)add('pr'+x+y,{en:`${nm(CM[x])} and ${nm(CM[y])} are on the same day.`,vi:`${nm(CM[x])} và ${nm(CM[y])} bị xếp cùng ngày.`})}
+ return out;
+}
+const ids1=C.filter(c=>c.part===1).map(c=>c.id),ids2=C.filter(c=>c.part===2).map(c=>c.id),idsAll=C.map(c=>c.id);
+function lockPart(n){
+ if(n===1){S.lv1=problems(ids1).map(p=>p.k);}
+ else{const before=new Set(S.lv1||[]);S.lv2=problems(idsAll).filter(p=>!before.has(p.k)).map(p=>p.k)}
+}
+function probText(keys,ids){const all=problems(ids);return keys.map(k=>all.find(p=>p.k===k)).filter(Boolean)}
+
+/* ---------- scores ---------- */
+function scores(){
+ const m1=Q1.filter((q,i)=>S.a1[i]===q.a).length*10,m2=Q2.filter((q,i)=>S.a2[i]===q.a).length*10;
+ const l1=Math.max(0,50-10*(S.lv1||[]).length),l2=Math.max(0,50-10*(S.lv2||[]).length);
+ const sp=SC.map((s,i)=>S.sp[i]==null?0:s.o[S.sp[i]].p);
+ const s1raw=sp.slice(0,3).reduce((a,b)=>a+b,0),s2raw=sp.slice(3).reduce((a,b)=>a+b,0);
+ const g1=TASKS.filter((t,i)=>S.bk[i]===t.a).length*6.25,g2=WHO.filter((t,i)=>S.dl[i]===t.a).length*6.25;
+ const mem=m1+m2,log=l1+l2,str=Math.round((s1raw+s2raw)/120*100),man=Math.round(g1+g2);
+ return{parts:[[m1,m2],[l1,l2],[Math.round(s1raw/60*50),Math.round(s2raw/60*50)],[Math.round(g1*10)/10,Math.round(g2*10)/10]],mem,log,str,man,all:Math.round((mem+log+str+man)/4)};
+}
+function meters(){const m={q:60,p:60,m:60,b:60};S.sp.forEach((p,i)=>{if(p==null)return;const e=SC[i].o[p].e;for(const k in e)m[k]=Math.max(0,Math.min(100,m[k]+e[k]))});return m}
+
+/* ---------- render ---------- */
+function chrome(){
+ document.documentElement.lang=S.lang;$('#bt').textContent=L(TX.title);document.title=L(TX.title);
+ const pos=POS[S.scr],done=S.scr==='res';
+ $('#steps').innerHTML=TX.steps.map((s,i)=>{const cur=pos&&pos[0]===i,fin=done||(pos&&i<pos[0]);
+  const pips=[0,1].map(j=>`<i class="${fin||(cur&&j<pos[1])?'done':cur&&j===pos[1]?'now':''}"></i>`).join('');
+  return `<li class="${cur?'on':fin?'done':''}" ${cur?'aria-current="step"':''}><b>${fin?'✓':i+1}</b><span>${L(s)}</span><span class="pips" aria-hidden="true">${pips}</span></li>`}).join('');
+ $('#lEN').setAttribute('aria-pressed',S.lang==='en');$('#lVI').setAttribute('aria-pressed',S.lang==='vi');
+}
+function partline(){const p=POS[S.scr];return `<p class="partline">${L(TX.part)} ${p[1]+1} ${L(TX.of2)}</p>`}
+function heroArt(){
+ const pal=['#d7263d','#1f4fd1','#0e8a5e','#e8770f','#7b3fc4','#c2378f'],cells=[];
+ const days=['Mon','Tue','Wed','Thu','Fri'];
+ for(let r=0;r<4;r++)for(let c=0;c<5;c++){if((r*5+c)%3===1)continue;const x=84+c*90,y=122+r*60,col=pal[(r*2+c)%6],tilt=((r+c)%3-1)*2.5;
+  cells.push(`<g transform="rotate(${tilt} ${x+38} ${y+20})"><rect x="${x+2}" y="${y+5}" width="76" height="40" rx="6" fill="#000" opacity=".16"/><rect x="${x}" y="${y}" width="76" height="40" rx="6" fill="#fff"/><rect x="${x}" y="${y}" width="76" height="7" rx="3" fill="${col}"/><circle cx="${x+12}" cy="${y+23}" r="5" fill="${col}"/><rect x="${x+22}" y="${y+16}" width="44" height="6" rx="3" fill="#1c2230" opacity=".75"/><rect x="${x+22}" y="${y+27}" width="30" height="5" rx="2.5" fill="#1c2230" opacity=".35"/></g>`)}
+ return `<svg viewBox="0 0 560 440" role="img" aria-label="A whiteboard timetable with class magnets, a sticky note and marker pens">
+ <rect x="28" y="30" width="512" height="372" rx="10" fill="#c3c9d1"/><rect x="38" y="40" width="492" height="352" rx="4" fill="#fbfcfa"/>
+ ${days.map((d,i)=>`<text x="${122+i*90}" y="96" text-anchor="middle" font-family="Patrick Hand,cursive" font-size="28" fill="#1f4fd1">${d}</text>`).join('')}
+ <path d="M70 106 C200 103 380 109 510 105" stroke="#1c2230" stroke-width="3" fill="none" stroke-linecap="round"/>
+ ${[1,2,3,4].map(i=>`<path d="M${76+i*90} 70 C${78+i*90} 180 ${74+i*90} 280 ${77+i*90} 372" stroke="#1c2230" stroke-width="1.6" fill="none" opacity=".35"/>`).join('')}
+ ${cells.join('')}
+ <g transform="rotate(7 455 318)"><rect x="404" y="270" width="112" height="100" fill="#000" opacity=".15" transform="translate(4 6)"/><rect x="404" y="270" width="112" height="100" fill="#ffe14a"/><rect x="420" y="262" width="62" height="16" fill="#fff" opacity=".6"/><text x="416" y="306" font-family="Patrick Hand,cursive" font-size="22" fill="#2a2100">Call Bảo’s</text><text x="416" y="330" font-family="Patrick Hand,cursive" font-size="22" fill="#2a2100">parent!!</text></g>
+ <rect x="20" y="402" width="528" height="16" rx="4" fill="#a9b0ba"/><rect x="20" y="402" width="528" height="5" rx="2" fill="#d3d8de"/>
+ <g transform="rotate(-4 120 398)"><rect x="70" y="390" width="104" height="16" rx="8" fill="#1f4fd1"/><rect x="150" y="390" width="34" height="16" rx="6" fill="#163a9c"/></g>
+ <g transform="rotate(3 250 398)"><rect x="206" y="390" width="96" height="16" rx="8" fill="#d7263d"/><rect x="290" y="390" width="30" height="16" rx="6" fill="#a11729"/></g>
+ <g transform="translate(28 300)">${av(T[0],52).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</g>
+ </svg>`;
+}
+function qBlock(qs,ans,key){
+ return qs.map((q,i)=>`<div class="q"><h3>${i+1}. ${esc(L(q.q))}</h3><div class="opts">${q.o.map((o,j)=>`<button class="opt" data-q="${key}" data-i="${i}" data-j="${j}" aria-pressed="${ans[i]===j}">${esc(L(o))}</button>`).join('')}</div></div>`).join('');
+}
+function memCard(t){return `<div class="t">${av(t)}<div><b>${esc(L(t.n))}</b><div class="tags">${t.sk.map(k=>`<span class="tag" style="--c:${SKC[k]}">${L(SKN[k])}</span>`).join('')}</div></div><span class="load">max ${t.max}</span></div>`}
+function teacherCard(t,load){return `<div class="t">${av(t)}<div><b>${esc(L(t.n))}</b><div class="tags">${t.sk.map(k=>`<span class="tag" style="--c:${SKC[k]}">${L(SKN[k])}</span>`).join('')}</div><small>${t.d.map(d=>L(DAYN[d])).join(', ')}</small></div><span class="load ${load!=null&&load>=t.max?'full':''}">${load==null?'max '+t.max:load+'/'+t.max}</span></div>`}
+let tick=null;
+function render(){
+ clearInterval(tick);chrome();const A=$('#app'),s=S.scr;let h='';
+ if(BRIEF[s]){const b=BRIEF[s],p=b.pos;h=`<div class="brief sheet"><p class="partline">${L(TX.steps[p[0]])}: ${L(TX.part)} ${p[1]+1} ${L(TX.of2)}</p><h2>${L(b.h)}</h2><ul>${b.p.map(x=>`<li>${L(x)}</li>`).join('')}</ul><button class="pri go" id="begin">${L(TX.begin)}</button></div>`}
+ if(s==='intro'){
+  h=`<div class="hero"><div><h1>${L(TX.title)}</h1><p style="margin-top:16px">${L(TX.lead)}</p><p class="hint">${L(TX.time)}</p><button class="pri go" id="go">${L(TX.start)}</button></div>${heroArt()}</div>
+  <ol class="rounds">${TX.steps.map((x,i)=>`<li><b>${i+1}</b><strong>${L(x)}</strong><span>${L(TX.r[i])}</span></li>`).join('')}</ol><p class="foot">${L(TX.foot)}</p>`;
+ }
+ if(s==='m1s')h=`<h2>${L(TX.m1h)}</h2><div class="notes">${NOTES.map(n=>`<div class="note">${esc(L(n))}</div>`).join('')}</div>${timerRow(60)}`;
+ if(s==='m2s')h=`<h2>${L(TX.m2h)}</h2><div class="groups">${GRP.map(g=>`<div class="sheet grp"><h3>${g.map(d=>L(DAYN[d])).join(', ')}</h3><div class="teach">${T.filter(t=>t.d===g).map(t=>memCard(t)).join('')}</div></div>`).join('')}</div>${timerRow(60)}`;
+ if(s==='m1q'||s==='m2q'){const one=s==='m1q',qs=one?Q1:Q2,ans=one?S.a1:S.a2,n=ans.filter(x=>x!=null).length;
+  h=`<h2>${L(one?TX.mq1:TX.mq2)}</h2>${qBlock(qs,ans,one?'a1':'a2')}<div class="row sp bar-foot"><span class="hint">${n}/${qs.length}</span><button class="pri" id="${one?'sv1':'sv2'}" ${n<qs.length?'disabled':''}>${L(TX.save)}</button></div>`;}
+ if(s==='l1'||s==='l2')h=logicHtml(s==='l1'?1:2);
+ if(s==='s1'||s==='s2')h=stratHtml();
+ if(s==='g1'){const n=Object.keys(S.bk).length;
+  h=`<h2>${L(TX.g1h)}</h2>${TASKS.map((t,i)=>`<div class="task"><p>${esc(L(t.t))}</p><div class="bk">${BK.map(b=>`<button class="opt" data-bk="${i}" data-k="${b.k}" aria-pressed="${S.bk[i]===b.k}">${L(b.n)}</button>`).join('')}</div></div>`).join('')}
+  <div class="row sp bar-foot"><span class="hint">${n}/${TASKS.length}</span><button class="pri" id="svg1" ${n<TASKS.length?'disabled':''}>${L(TX.savep)}</button></div>`;}
+ if(s==='g2'){const n=Object.keys(S.dl).length;
+  h=`<h2>${L(TX.g2h)}</h2>${WHO.map((t,i)=>`<div class="task"><p>${esc(L(t.t))}</p><div class="dl">${DL.map(b=>`<button class="opt" data-dl="${i}" data-k="${b.k}" aria-pressed="${S.dl[i]===b.k}">${L(b.n)}</button>`).join('')}</div></div>`).join('')}
+  <div class="row sp bar-foot"><span class="hint">${n}/${WHO.length}</span><button class="pri" id="svg2" ${n<WHO.length?'disabled':''}>${L(TX.results)}</button></div>`;}
+ if(s==='res')h=resHtml();
+ A.innerHTML=h;
+ if(s==='m1s')startTimer(60,'m1q');if(s==='m2s')startTimer(60,'m2q');
+}
+let tleft=0,tscr=null;
+function timerRow(n){if(tscr!==S.scr){tscr=S.scr;tleft=n}return `<div class="row"><div class="timer"><i id="tb" style="width:${tleft/n*100}%"></i></div><b id="tl">${tleft}${L(TX.sec)}</b><button class="pri" id="rdy">${L(TX.ready)}</button></div>`}
+function logicHtml(part){
+ const load={};for(const id in S.place){const t=S.place[id].t;if(t)load[t]=(load[t]||0)+1}
+ const mine=C.filter(c=>c.part===part);
+ const chip=(c,placed)=>{const p=S.place[c.id];const col=SKC[c.sk];
+  if(c.part!==part)return `<div class="chip locked" style="--c:${col}"><span>${esc(nm(c))}</span><span class="who">${p&&p.t?esc(L(TM[p.t].n)):''}</span></div>`;
+  if(!placed)return `<button class="chip" style="--c:${col}" data-cls="${c.id}" aria-pressed="${S.sel===c.id}">${esc(nm(c))}</button>`;
+  return `<div class="chip" style="--c:${col}"><button class="nm" data-cls="${c.id}" aria-pressed="${S.sel===c.id}">${esc(nm(c))}</button><select data-tch="${c.id}" id="sel-${c.id}" aria-label="${esc(nm(c))}"><option value="">${L(TX.pick)}</option>${T.map(t=>`<option value="${t.id}" ${p.t===t.id?'selected':''}>${esc(L(t.n))}</option>`).join('')}</select><button class="x" data-rm="${c.id}" aria-label="${L(TX.remove)} ${esc(nm(c))}">×</button></div>`};
+ const unplaced=mine.filter(c=>!S.place[c.id]);
+ let grid=`<div class="gh"></div><div class="gh">${SLOTN.A}</div><div class="gh">${SLOTN.B}</div>`;
+ for(const d of DAYS){grid+=`<div class="day">${L(DAYN[d])}</div>`;for(const sl of ['A','B']){const here=C.filter(c=>(c.part===1||part===2)&&S.place[c.id]&&S.place[c.id].d===d&&S.place[c.id].s===sl);const r=rooms(d);
+  grid+=`<div class="cell ${S.sel?'tgt':''}" data-cell="${d}${sl}" ${S.sel?'role="button" tabindex="0"':''}><span class="cap">${here.length}/${r} ${r===1?L(TX.room):L(TX.rooms)}</span>${here.map(c=>chip(c,true)).join('')}</div>`}}
+ const coming=part===1?`<div class="coming"><p>${L(TX.coming)}</p><div class="chips">${C.filter(c=>c.part===2).map(c=>`<span class="chip ghost" style="--c:${SKC[c.sk]}">${esc(nm(c))} (${L(SKN[c.sk])})</span>`).join('')}</div></div>`:'';
+ return `<h2>${L(part===1?TX.l1h:TX.l2h)}</h2>
+ <div class="r3c"><div class="sheet lt"><h3>${L(TX.teachers)}</h3><div class="teach">${T.map(t=>teacherCard(t,load[t.id]||0)).join('')}</div></div>
+ <div class="mid"><h3>${L(TX.tray)}</h3><div class="tray">${unplaced.length?unplaced.map(c=>chip(c,false)).join(''):`<span>${L(TX.allplaced)}</span>`}</div>
+ <div class="grid">${grid}</div>${coming}
+ <div class="row sp bar-foot"><span></span><button class="pri" id="${part===1?'lk1':'lk2'}">${L(part===1?TX.lock1:TX.lock2)}</button></div></div>
+ <div class="sheet rt"><h3>${L(TX.rules)}</h3><ul class="rules">${RULES.map(r=>`<li>${L(r)}</li>`).join('')}</ul></div></div>`;
+}
+function stratHtml(){
+ const i=S.si,sc=SC[i],picked=S.sp[i],part=sc.part,inPart=SC.filter(x=>x.part===part),k=inPart.indexOf(sc);
+ const last=k===inPart.length-1;
+ return `<h2>${L(part===1?TX.s1h:TX.s2h)}</h2><p class="count">${L(TX.crisis)} ${k+1} ${L(TX.of)} ${inPart.length}</p>
+ <div style="max-width:820px"><div class="scene">${av(TM[sc.who],64)}<p>${esc(L(sc.t))}</p></div>
+ <div class="choices">${S.sco[i].map(j=>`<button class="opt" data-op="${j}" aria-pressed="${picked===j}">${esc(L(sc.o[j].t))}</button>`).join('')}</div>
+ <div class="row sp bar-foot"><span></span><button class="pri" id="nx3" ${picked==null?'disabled':''}>${last?L(TX.savep):L(TX.nextsit)}</button></div></div>`;
+}
+function resHtml(){
+ const sc=scores(),rank=RANKS.find(r=>sc.all>=r[0])[1],vals={mem:sc.mem,log:sc.log,str:sc.str,man:sc.man};
+ const sorted=KEYS.slice().sort((a,b)=>vals[b]-vals[a]),low=sorted[3];
+ const strengths=KEYS.filter(k=>vals[k]>=75);
+ const fmt=n=>String(Math.round(n*10)/10).replace('.',S.lang==='vi'?',':'.');
+ const rows=KEYS.map((k,i)=>`<tr class="rnd"><td>${i+1}</td><td>${L(TX.steps[i])}</td><td>${vals[k]}/100</td></tr>`+[0,1].map(j=>`<tr class="sub"><td></td><td>${L(PARTN[i][j])}</td><td>${fmt(sc.parts[i][j])}/50</td></tr>`).join('')).join('');
+ const m=meters();
+ const qrev=(qs,ans)=>qs.map((q,i)=>{const ok=ans[i]===q.a;return `<li><span class="mk ${ok?'y':'n'}">${ok?'✓':'✗'}</span><div><p>${esc(L(q.q))}</p>${ok?`<p class="you">${esc(L(q.o[q.a]))}</p>`:`<p class="you">${L(TX.yours)}: ${ans[i]==null?L(TX.none):esc(L(q.o[ans[i]]))}</p><p class="fix"><b>${L(TX.right)}:</b> ${esc(L(q.o[q.a]))}</p>`}</div></li>`}).join('');
+ const lrev=(keys,ids)=>{const ps=probText(keys||[],ids);return ps.length?ps.map(p=>`<li><span class="mk n">✗</span><p>${esc(L(p.m))}</p></li>`).join(''):`<li><span class="mk y">✓</span><p>${L(TX.noprob)}</p></li>`};
+ const srev=SC.map((s,i)=>{const p=S.sp[i],o=s.o[p],best=s.o.find(x=>x.p===20);const ok=o.p===20;
+  return `<li><span class="mk ${ok?'y':o.p>=8?'h':'n'}">${ok?'✓':o.p>=8?'~':'✗'}</span><div><p>${esc(L(s.t))}</p><p class="you">${L(TX.yours)}: ${esc(L(o.t))} (+${o.p})</p><p class="fix">${esc(L(o.f))}</p>${ok?'':`<p class="fix"><b>${L(TX.better)}:</b> ${esc(L(best.t))}</p>`}</div></li>`}).join('');
+ const trev=(list,ans,opts)=>list.map((t,i)=>{const ok=ans[i]===t.a,nm2=k=>L(opts.find(b=>b.k===k).n);return `<li><span class="mk ${ok?'y':'n'}">${ok?'✓':'✗'}</span><div><p>${esc(L(t.t))}</p><p class="you">${L(TX.yours)}: ${nm2(ans[i])}</p>${ok?'':`<p class="fix"><b>${L(TX.right)}:</b> ${nm2(t.a)}. ${esc(L(t.w))}</p>`}</div></li>`}).join('');
+ return `<div class="res"><div><h2>${L(TX.rk)}</h2>
+ <div class="grade" role="img" aria-label="${sc.all} / 100"><svg viewBox="0 0 300 220" aria-hidden="true"><path d="M150 18C232 12 288 56 284 112c-4 60-70 96-142 94C66 204 12 168 16 108 20 50 84 20 168 22" fill="none" style="stroke:var(--red)" stroke-width="5" stroke-linecap="round"/></svg><strong>${sc.all}</strong><small>/100</small></div>
+ <div class="rank">${L(rank)}</div>
+ <div class="card"><table><tbody>${rows}</tbody></table></div>
+ <div class="sheet side"><div class="meters"><h3>${L(TX.centre)}</h3>${MET.map(x=>`<div class="m"><label><span>${L(x.n)}</span><span>${m[x.k]}</span></label><div class="bar"><i style="width:${m[x.k]}%"></i></div></div>`).join('')}</div></div></div>
+ <div><div class="box"><h3>${L(TX.str)}</h3><p>${(strengths.length?strengths:[sorted[0]]).map(k=>`<b>${L(TX.steps[KEYS.indexOf(k)])}.</b> ${L(SKT[k].hi)}`).join('<br>')}</p></div>
+ <div class="box"><h3>${L(TX.work)}</h3><p><b>${L(TX.steps[KEYS.indexOf(low)])}.</b> ${vals[low]>=90?L({en:'Little to fix: keep doing what you did.',vi:'Gần như không cần sửa: hãy giữ cách làm này.'}):L(SKT[low].lo)}</p></div>
+ <h3 style="margin:18px 0 4px">${L(TX.rev)}</h3>
+ <details><summary>1 ${L(TX.steps[0])}</summary><ul class="rv">${qrev(Q1,S.a1)}${qrev(Q2,S.a2)}</ul></details>
+ <details><summary>2 ${L(TX.steps[1])}</summary><ul class="rv">${lrev(S.lv1,ids1)}</ul><ul class="rv">${lrev(S.lv2,idsAll)}</ul></details>
+ <details><summary>3 ${L(TX.steps[2])}</summary><ul class="rv">${srev}</ul></details>
+ <details><summary>4 ${L(TX.steps[3])}</summary><ul class="rv">${trev(TASKS,S.bk,BK)}${trev(WHO,S.dl,DL)}</ul></details>
+ <details><summary>${L(TX.how)}</summary><p style="margin:4px 0 14px">${L(TX.howt)}</p></details>
+ <div class="row bar-foot"><button class="pri" id="again">${L(TX.again)}</button><button class="sec" id="copy">${L(TX.copy)}</button><span class="toast" id="toast"></span></div></div></div>`;
+}
+function startTimer(n,next){
+ tick=setInterval(()=>{tleft--;const tb=$('#tb'),tl=$('#tl');if(tb)tb.style.width=(tleft/n*100)+'%';if(tl)tl.textContent=tleft+L(TX.sec);if(tleft<=0)go(next)},1000);
+}
+function go(scr){tscr=null;S.scr=scr;S.sel=null;render();window.scrollTo(0,0)}
+function keep(){const y=window.scrollY;render();window.scrollTo(0,y)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,[data-cell]');if(!b)return;
+ if(b.id==='lEN'||b.id==='lVI'){S.lang=b.id==='lEN'?'en':'vi';return keep()}
+ if(b.id==='go')return go('bm1');
+ if(b.id==='begin')return go(BRIEF[S.scr].go);
+ if(b.id==='rdy')return go(S.scr==='m1s'?'m1q':'m2q');
+ if(b.dataset.q){S[b.dataset.q][+b.dataset.i]=+b.dataset.j;return keep()}
+ if(b.id==='sv1')return go('bm2');
+ if(b.id==='sv2')return go('bl1');
+ if(b.dataset.cls){S.sel=S.sel===b.dataset.cls?null:b.dataset.cls;return keep()}
+ if(b.dataset.rm){delete S.place[b.dataset.rm];if(S.sel===b.dataset.rm)S.sel=null;return keep()}
+ if(b.dataset.cell&&S.sel){const d=b.dataset.cell.slice(0,3),s=b.dataset.cell[3];const old=S.place[S.sel];S.place[S.sel]={d,s,t:old?old.t:''};S.sel=null;return keep()}
+ if(b.id==='lk1'){lockPart(1);return go('bl2')}
+ if(b.id==='lk2'){lockPart(2);S.si=0;return go('bs1')}
+ if(b.dataset.op){S.sp[S.si]=+b.dataset.op;return keep()}
+ if(b.id==='nx3'){const cur=SC[S.si];S.si++;if(S.si>=SC.length)return go('bg1');return go(SC[S.si].part===cur.part?S.scr:'bs2')}
+ if(b.dataset.bk){S.bk[+b.dataset.bk]=b.dataset.k;return keep()}
+ if(b.id==='svg1')return go('bg2');
+ if(b.dataset.dl){S.dl[+b.dataset.dl]=b.dataset.k;return keep()}
+ if(b.id==='svg2')return go('res');
+ if(b.id==='again'){S=fresh(S.lang);return go('intro')}
+ if(b.id==='copy'){const sc=scores();const txt=`${L(TX.title)}: ${sc.all}/100 (${L(RANKS.find(r=>sc.all>=r[0])[1])})\n${L(TX.steps[0])} ${sc.mem}, ${L(TX.steps[1])} ${sc.log}, ${L(TX.steps[2])} ${sc.str}, ${L(TX.steps[3])} ${sc.man}`;
+  const fail=()=>{$('#toast').textContent=txt};try{navigator.clipboard.writeText(txt).then(()=>{$('#toast').textContent=L(TX.copied)}).catch(fail)}catch(_){fail()}return}
+});
+document.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.closest('[data-cell]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();c.click()}});
+document.addEventListener('change',e=>{const s=e.target.closest('[data-tch]');if(!s)return;S.place[s.dataset.tch].t=s.value;keep()});
+
+/* ---------- boot ---------- */
+function start(d){S=d&&d.v===6&&d.scr?Object.assign(fresh(),d):fresh();render()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
