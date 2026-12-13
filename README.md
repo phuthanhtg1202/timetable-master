@@ -2,7 +2,7 @@
 
 A browser game for academic managers. It tests memory, timetable logic, strategy and task management, in English or Vietnamese, and ends with a report card out of 100.
 
-Open `index.html` in any browser to play. It is one self-contained file.
+The game is `public/index.html`, one self-contained file. It runs on a Cloudflare Worker that also serves an admin page for one-time tester links.
 
 ## Rounds
 
@@ -14,3 +14,23 @@ Each round has two parts, and each part opens with its own explanation screen. N
 4. **Management:** sort Tuesday's inbox, then hand each job to the right person.
 
 All teachers, classes and events are examples for the game.
+
+## Tester links and the admin page
+
+- `/admin` is the admin page. Sign in with the admin password, type a tester's name and press **Create link**.
+- Each tester gets an 8-character code and a link like `/?code=AB3K7QXP`. The link works once.
+- When the tester finishes, their full result is saved and shows on the admin page: score, rank, each skill, and every mistake. **Download CSV** exports the list.
+- Opening the game without a code works as before, and nothing is saved.
+
+Results are kept in a Durable Object (SQLite) inside the Worker, so no database needs to be set up.
+
+## Deploy
+
+1. Set the admin password once, as a secret. Either run `npx wrangler secret put ADMIN_PASSWORD`, or in the Cloudflare dashboard open the Worker, then **Settings > Variables and Secrets**, add a variable of type **Secret** named `ADMIN_PASSWORD`.
+2. Deploy: `npm install -g wrangler` (or use `npx`), then `npx wrangler deploy` from this folder. If the Worker is connected to this GitHub repo, pushing to `main` deploys it.
+
+Until the secret is set, the admin page answers that no password is set.
+
+## Run locally
+
+Put `ADMIN_PASSWORD="something"` in a `.dev.vars` file (it is ignored by git), then run `npx wrangler dev` and open `http://localhost:8787/admin`.

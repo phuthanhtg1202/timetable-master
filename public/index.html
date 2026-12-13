@@ -163,6 +163,11 @@ button.chip{min-height:44px;transition:transform .15s}
 @media(max-width:560px){.bk{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr)}.chip{flex-wrap:wrap}.steps li:not(.on) span{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.note,.chip{transform:none!important}}
 /* v3: parts, progress pips, report */
+.tester{margin:14px 0 0;padding:10px 14px;background:var(--hlsoft);border-radius:var(--wob2);max-width:520px}
+.tester.warn,.sendst .warn{color:var(--red)}
+.tester.warn{background:light-dark(rgba(215,38,61,.08),rgba(255,117,132,.12))}
+.sendst{min-height:24px;margin:6px 0 14px;font-weight:600;color:var(--green)}
+.go:disabled{opacity:.45;cursor:not-allowed}
 .brief{max-width:680px;margin:40px auto 24px;padding:28px 32px 30px;transform:rotate(-.6deg)}
 .brief h2{margin:2px 0 14px}
 .brief ul{margin:0 0 24px;padding-left:22px;display:grid;gap:10px;font-size:18px;line-height:1.5}
@@ -437,6 +442,58 @@ const BRIEF={bm1:{pos:[0,0],h:TX.m1h,go:'m1s',p:[{en:'You’ll see 8 notes from 
 const SEQ=['intro','bm1','m1s','m1q','bm2','m2s','m2q','bl1','l1','bl2','l2','bs1','s1','bs2','s2','bg1','g1','bg2','g2','res'];
 const POS={...Object.fromEntries(Object.entries(BRIEF).map(([k,v])=>[k,v.pos])),m1s:[0,0],m1q:[0,0],m2s:[0,1],m2q:[0,1],l1:[1,0],l2:[1,1],s1:[2,0],s2:[2,1],g1:[3,0],g2:[3,1]};
 
+/* ---------- tester link (one-time code) ---------- */
+const TCODE=(new URLSearchParams(location.search).get('code')||'').trim().toUpperCase();
+const TESTER={code:TCODE,state:TCODE?'checking':'none',name:'',send:'idle'};
+const TT={
+ checking:{en:'Checking your link…',vi:'Đang kiểm tra đường link…'},
+ hi:{en:'Hi {n}. This link works once, and your result is sent automatically when you finish.',vi:'Chào {n}. Đường link này chỉ dùng được một lần, kết quả sẽ tự động được gửi khi bạn hoàn thành.'},
+ used:{en:'This link has already been used. Ask for a new link to play again.',vi:'Đường link này đã được sử dụng. Hãy xin link mới để chơi lại.'},
+ unknown:{en:'This link isn’t valid. Check that you copied all of it, or ask for a new one.',vi:'Đường link không hợp lệ. Hãy kiểm tra lại link hoặc xin link mới.'},
+ offline:{en:'Your link couldn’t be checked. Check your internet connection, then reload the page.',vi:'Không kiểm tra được đường link. Hãy kiểm tra kết nối mạng rồi tải lại trang.'},
+ sending:{en:'Sending your result…',vi:'Đang gửi kết quả…'},
+ sent:{en:'Your result has been sent.',vi:'Kết quả của bạn đã được gửi.'},
+ failed:{en:'Your result couldn’t be sent.',vi:'Chưa gửi được kết quả.'},
+ retry:{en:'Send again',vi:'Gửi lại'}
+};
+async function checkTester(){
+ if(!TCODE)return;
+ try{const r=await fetch('/api/start',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:TCODE})});const d=await r.json();
+  if(d.ok){TESTER.state='ok';TESTER.name=d.name}else TESTER.state=d.error==='used'?'used':'unknown'}
+ catch(_){TESTER.state='offline'}
+ if(S.scr==='intro')render();
+}
+function resultPayload(){
+ const keep=S.lang;S.lang='en';
+ const sc=scores(),m=meters(),rank=RANKS.find(r=>sc.all>=r[0])[1].en;
+ const qa=(qs,ans)=>qs.map((q,i)=>({q:L(q.q),you:ans[i]==null?null:L(q.o[ans[i]]),right:L(q.o[q.a]),ok:ans[i]===q.a}));
+ const out={lang:keep,overall:sc.all,rank,skills:{memory:sc.mem,logic:sc.log,strategy:sc.str,management:sc.man},
+  parts:sc.parts,meters:m,
+  memory:[...qa(Q1,S.a1),...qa(Q2,S.a2)],
+  logic:{part1:probText(S.lv1||[],ids1).map(p=>L(p.m)),part2:probText(S.lv2||[],idsAll).map(p=>L(p.m)),
+   timetable:Object.fromEntries(Object.entries(S.place).map(([k,v])=>[nm(CM[k]),`${v.d} ${SLOTN[v.s]}${v.t?' '+TM[v.t].n.en:''}`]))},
+  strategy:SC.map((x,i)=>({situation:L(x.t),choice:S.sp[i]==null?null:L(x.o[S.sp[i]].t),points:S.sp[i]==null?0:x.o[S.sp[i]].p})),
+  inbox:TASKS.map((t,i)=>({task:L(t.t),you:S.bk[i]||null,right:t.a,ok:S.bk[i]===t.a})),
+  delegate:WHO.map((t,i)=>({task:L(t.t),you:S.dl[i]||null,right:t.a,ok:S.dl[i]===t.a}))};
+ S.lang=keep;return out;
+}
+async function sendResult(){
+ if(TESTER.state!=='ok'||TESTER.send==='sending'||TESTER.send==='sent')return;
+ TESTER.send='sending';paintSend();
+ try{const r=await fetch('/api/submit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:TCODE,result:resultPayload()})});
+  const d=await r.json();TESTER.send=d.ok||d.error==='used'?'sent':'failed'}
+ catch(_){TESTER.send='failed'}
+ paintSend();
+}
+function sendHtml(){if(TESTER.state!=='ok'||TESTER.send==='idle')return '';const st=TESTER.send;
+ return `<span class="${st==='failed'?'warn':''}">${L(TT[st])}</span>${st==='failed'?` <button class="sec" id="resend">${L(TT.retry)}</button>`:''}`}
+function paintSend(){const el=document.getElementById('sendst');if(el)el.innerHTML=sendHtml()}
+function testerLine(){
+ if(TESTER.state==='none')return '';
+ const t=TESTER.state==='ok'?L(TT.hi).replace('{n}',`<b>${esc(TESTER.name)}</b>`):L(TT[TESTER.state]);
+ return `<p class="tester ${TESTER.state==='ok'||TESTER.state==='checking'?'':'warn'}">${t}</p>`;
+}
+const canStart=()=>TESTER.state==='none'||(TESTER.state==='ok'&&TESTER.send==='idle');
 function fresh(lang){return{v:6,lang:lang||'en',scr:'intro',a1:[],a2:[],place:{},sel:null,lv1:null,lv2:null,si:0,sco:SC.map(()=>shuffle([0,1,2,3])),sp:[],bk:{},dl:{}}}
 
 /* ---------- timetable problems ---------- */
@@ -518,7 +575,7 @@ function render(){
  clearInterval(tick);chrome();const A=$('#app'),s=S.scr;let h='';
  if(BRIEF[s]){const b=BRIEF[s],p=b.pos;h=`<div class="brief sheet"><p class="partline">${L(TX.steps[p[0]])}: ${L(TX.part)} ${p[1]+1} ${L(TX.of2)}</p><h2>${L(b.h)}</h2><ul>${b.p.map(x=>`<li>${L(x)}</li>`).join('')}</ul><button class="pri go" id="begin">${L(TX.begin)}</button></div>`}
  if(s==='intro'){
-  h=`<div class="hero"><div><h1>${L(TX.title)}</h1><p style="margin-top:16px">${L(TX.lead)}</p><p class="hint">${L(TX.time)}</p><button class="pri go" id="go">${L(TX.start)}</button></div>${heroArt()}</div>
+  h=`<div class="hero"><div><h1>${L(TX.title)}</h1><p style="margin-top:16px">${L(TX.lead)}</p><p class="hint">${L(TX.time)}</p>${testerLine()}<button class="pri go" id="go" ${canStart()?'':'disabled'}>${L(TX.start)}</button></div>${heroArt()}</div>
   <ol class="rounds">${TX.steps.map((x,i)=>`<li><b>${i+1}</b><strong>${L(x)}</strong><span>${L(TX.r[i])}</span></li>`).join('')}</ol><p class="foot">${L(TX.foot)}</p>`;
  }
  if(s==='m1s')h=`<h2>${L(TX.m1h)}</h2><div class="notes">${NOTES.map(n=>`<div class="note">${esc(L(n))}</div>`).join('')}</div>${timerRow(60)}`;
@@ -580,7 +637,7 @@ function resHtml(){
  const trev=(list,ans,opts)=>list.map((t,i)=>{const ok=ans[i]===t.a,nm2=k=>L(opts.find(b=>b.k===k).n);return `<li><span class="mk ${ok?'y':'n'}">${ok?'✓':'✗'}</span><div><p>${esc(L(t.t))}</p><p class="you">${L(TX.yours)}: ${nm2(ans[i])}</p>${ok?'':`<p class="fix"><b>${L(TX.right)}:</b> ${nm2(t.a)}. ${esc(L(t.w))}</p>`}</div></li>`}).join('');
  return `<div class="res"><div><h2>${L(TX.rk)}</h2>
  <div class="grade" role="img" aria-label="${sc.all} / 100"><svg viewBox="0 0 300 220" aria-hidden="true"><path d="M150 18C232 12 288 56 284 112c-4 60-70 96-142 94C66 204 12 168 16 108 20 50 84 20 168 22" fill="none" style="stroke:var(--red)" stroke-width="5" stroke-linecap="round"/></svg><strong>${sc.all}</strong><small>/100</small></div>
- <div class="rank">${L(rank)}</div>
+ <div class="rank">${L(rank)}</div><p class="sendst" id="sendst" role="status">${sendHtml()}</p>
  <div class="card"><table><tbody>${rows}</tbody></table></div>
  <div class="sheet side"><div class="meters"><h3>${L(TX.centre)}</h3>${MET.map(x=>`<div class="m"><label><span>${L(x.n)}</span><span>${m[x.k]}</span></label><div class="bar"><i style="width:${m[x.k]}%"></i></div></div>`).join('')}</div></div></div>
  <div><div class="box"><h3>${L(TX.str)}</h3><p>${(strengths.length?strengths:[sorted[0]]).map(k=>`<b>${L(TX.steps[KEYS.indexOf(k)])}.</b> ${L(SKT[k].hi)}`).join('<br>')}</p></div>
@@ -603,7 +660,8 @@ function keep(){const y=window.scrollY;render();window.scrollTo(0,y)}
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,[data-cell]');if(!b)return;
  if(b.id==='lEN'||b.id==='lVI'){S.lang=b.id==='lEN'?'en':'vi';return keep()}
- if(b.id==='go')return go('bm1');
+ if(b.id==='go'){if(!canStart())return;return go('bm1')}
+ if(b.id==='resend'){TESTER.send='idle';return sendResult()}
  if(b.id==='begin')return go(BRIEF[S.scr].go);
  if(b.id==='rdy')return go(S.scr==='m1s'?'m1q':'m2q');
  if(b.dataset.q){S[b.dataset.q][+b.dataset.i]=+b.dataset.j;return keep()}
@@ -619,8 +677,8 @@ document.addEventListener('click',e=>{
  if(b.dataset.bk){S.bk[+b.dataset.bk]=b.dataset.k;return keep()}
  if(b.id==='svg1')return go('bg2');
  if(b.dataset.dl){S.dl[+b.dataset.dl]=b.dataset.k;return keep()}
- if(b.id==='svg2')return go('res');
- if(b.id==='again'){S=fresh(S.lang);return go('intro')}
+ if(b.id==='svg2'){go('res');return sendResult()}
+ if(b.id==='again'){if(TESTER.state==='ok'&&TESTER.send!=='idle')TESTER.state='used';S=fresh(S.lang);return go('intro')}
  if(b.id==='copy'){const sc=scores();const txt=`${L(TX.title)}: ${sc.all}/100 (${L(RANKS.find(r=>sc.all>=r[0])[1])})\n${L(TX.steps[0])} ${sc.mem}, ${L(TX.steps[1])} ${sc.log}, ${L(TX.steps[2])} ${sc.str}, ${L(TX.steps[3])} ${sc.man}`;
   const fail=()=>{$('#toast').textContent=txt};try{navigator.clipboard.writeText(txt).then(()=>{$('#toast').textContent=L(TX.copied)}).catch(fail)}catch(_){fail()}return}
 });
@@ -628,7 +686,7 @@ document.addEventListener('keydown',e=>{const c=e.target.closest&&e.target.close
 document.addEventListener('change',e=>{const s=e.target.closest('[data-tch]');if(!s)return;S.place[s.dataset.tch].t=s.value;keep()});
 
 /* ---------- boot ---------- */
-function start(d){S=d&&d.v===6&&d.scr?Object.assign(fresh(),d):fresh();render()}
+function start(d){S=d&&d.v===6&&d.scr&&!TCODE?Object.assign(fresh(),d):fresh();render();checkTester()}
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
