@@ -21,7 +21,8 @@ All teachers, classes and events are examples for the game.
 - Each tester gets an 8-character code and a link like `/?code=AB3K7QXP`. The link works once.
 - When the tester finishes, they only see a thank-you message. Their full result is saved and shows on the admin page: score, rank, each skill, and every mistake. **Download CSV** exports the list.
 - Before each part moves on, the game asks the player to confirm, so a misclick can't skip a part.
-- Opening the game without a code is a preview for you: it shows the full report card, and nothing is saved.
+- On the site, the game opens only from a tester link. Without a code, the Start button stays off and a message asks for a link. To try the game yourself, create a tester for yourself and delete it afterwards.
+- Opening `public/index.html` straight from a file (not through the Worker) is a preview: no code is needed, it shows the full report card, and nothing is saved.
 
 Results are kept in a Durable Object (SQLite) inside the Worker, so no database needs to be set up.
 

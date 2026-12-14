@@ -455,9 +455,11 @@ const POS={...Object.fromEntries(Object.entries(BRIEF).map(([k,v])=>[k,v.pos])),
 
 /* ---------- tester link (one-time code) ---------- */
 const TCODE=(new URLSearchParams(location.search).get('code')||'').trim().toUpperCase();
-const TESTER={code:TCODE,state:TCODE?'checking':'none',name:'',send:'idle'};
+const NEEDCODE=!!(document.body&&document.body.hasAttribute('data-needcode'));
+const TESTER={code:TCODE,state:TCODE?'checking':(NEEDCODE?'nocode':'none'),name:'',send:'idle'};
 const TT={
  checking:{en:'Checking your link…',vi:'Đang kiểm tra đường link…'},
+ nocode:{en:'This test opens only from a tester link. Ask the person running the test to send you yours.',vi:'Bài kiểm tra chỉ mở được bằng đường link dành cho người làm bài. Hãy xin link từ người tổ chức bài kiểm tra.'},
  hi:{en:'Hi {n}. This link works once, and your answers are sent automatically when you finish.',vi:'Chào {n}. Đường link này chỉ dùng được một lần, câu trả lời sẽ tự động được gửi khi bạn hoàn thành.'},
  used:{en:'This link has already been used. Ask for a new link to play again.',vi:'Đường link này đã được sử dụng. Hãy xin link mới để chơi lại.'},
  unknown:{en:'This link isn’t valid. Check that you copied all of it, or ask for a new one.',vi:'Đường link không hợp lệ. Hãy kiểm tra lại link hoặc xin link mới.'},

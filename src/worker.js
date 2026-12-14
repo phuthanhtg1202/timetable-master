@@ -85,7 +85,17 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
-    if (!path.startsWith("/api/")) return env.ASSETS.fetch(request);
+    if (!path.startsWith("/api/")) {
+      const res = await env.ASSETS.fetch(request);
+      // On this site the game only opens from a tester link.
+      const isGame = path === "/" || path === "/index.html" || path === "/index";
+      if (isGame && (res.headers.get("content-type") || "").includes("text/html")) {
+        return new HTMLRewriter()
+          .on("body", { element(el) { el.setAttribute("data-needcode", ""); } })
+          .transform(res);
+      }
+      return res;
+    }
 
     const store = env.STORE.get(env.STORE.idFromName("main"));
     try {
